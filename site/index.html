@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Personal AI accountant</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Tell Claude what you spent. It keeps a clean record in your own Notion, writes a monthly report and shows a dashboard. Free, with the code on GitHub.">
+<meta property="og:title" content="Personal AI accountant">
+<meta property="og:description" content="Tell Claude what you spent. It keeps a clean record in your own Notion.">
+<meta property="og:image" content="https://mohammadsalim13.github.io/personal-ai-accountant/og.png">
+<meta property="og:url" content="https://mohammadsalim13.github.io/personal-ai-accountant/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a2540">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a2540'/%3E%3Cpath d='M7 23h18M7 16h12M7 9h7' stroke='%238fd3ff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&family=Vazirmatn:wght@300;400&display=swap">
+<style>
+:root{color-scheme:dark;--sea:#0a2540;--deep:#071b30;--sky:#8fd3ff;--pink:#ff5c8a;--soft:#b4c8db;--line:#24435f;--edge:max(20px,calc((100% - 1160px)/2))}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--sea);color:#fff;font:400 18px/1.55 "Hanken Grotesk","Vazirmatn",system-ui,sans-serif;overflow-x:clip}
+::selection{background:var(--pink);color:var(--deep)}
+:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+h1,h2{font-weight:300;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(42px,7.4vw,88px);line-height:1.02}
+h2{font-size:clamp(32px,4.6vw,54px);line-height:1.08}
+p{margin:0;max-width:62ch;text-wrap:pretty}
+header{display:flex;justify-content:space-between;gap:16px;padding:22px var(--edge);font-size:16px}
+header b{font-weight:600}
+.hero{padding:clamp(24px,3vw,40px) var(--edge) clamp(32px,3.4vw,44px)}
+.hero p{margin-top:22px;color:var(--soft);font-size:clamp(18px,2vw,21px)}
+.go{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-top:30px}
+.go a:first-child{background:var(--sky);color:var(--sea);font-weight:600;text-decoration:none;padding:13px 24px;border-radius:8px;transition:background .2s}
+.go a:first-child:hover{background:#fff}
+
+/* the sentence, and the rows it becomes */
+.say{padding:0 var(--edge) 28px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+button{font:inherit;font-size:16px;color:inherit;background:none;border:1px solid #7f9ab3;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer;transition:background .2s}
+button:hover{background:#ffffff1a}
+.pick [aria-pressed=true]{background:#fff;color:var(--sea);border-color:#fff}
+#line{font-size:clamp(25px,3.7vw,42px);line-height:1.5;font-weight:300;max-width:none;min-height:1.5em}
+#line mark{background:linear-gradient(var(--sky),var(--sky)) 0 100%/100% 3px no-repeat;color:inherit;padding-bottom:3px}
+#line mark.no{background-image:linear-gradient(var(--pink),var(--pink))}
+.book{background:var(--sky);color:var(--sea);padding:26px var(--edge) 30px}
+table{width:100%;border-collapse:collapse;font-size:clamp(16px,1.8vw,20px)}
+th{font-weight:400;font-size:15px;text-align:left;padding:0 12px 8px 0}
+td{border-top:1px solid #0a254040;padding:13px 12px 13px 0;vertical-align:top}
+th:last-child,td:last-child{text-align:right;padding-right:0;font-variant-numeric:tabular-nums}
+td:first-child{font-weight:600}
+.stop td{color:#7d0030}
+tbody{height:10.4em}
+tbody::after{content:"";display:table-row;height:100%}
+.book p{font-size:16px;margin-top:6px}
+
+.dash{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(28px,5vw,72px);align-items:center;padding:clamp(64px,9vw,120px) var(--edge)}
+.dash p{margin:20px 0;color:var(--soft)}
+.dash img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 24px 60px -12px #020c17}
+
+.words{background:var(--deep);padding:clamp(64px,9vw,110px) var(--edge)}
+dl{margin:40px 0 0;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,6fr)}
+dt,dd{margin:0;padding:18px 24px 18px 0;border-top:1px solid var(--line)}
+dt{font-size:clamp(20px,2.3vw,26px);font-weight:300;line-height:1.35}
+dd{color:var(--soft);padding-right:0}
+
+.start{padding:clamp(64px,9vw,120px) var(--edge)}
+.start>p{margin-top:16px;color:var(--soft)}
+ol{margin:36px 0 0;padding:0;list-style:none;counter-reset:n;max-width:820px}
+li{counter-increment:n;padding:0 0 32px 60px;position:relative}
+li::before{content:counter(n);position:absolute;left:0;top:-10px;font-size:40px;font-weight:300;color:var(--sky);line-height:1.2}
+.code{position:relative;margin-top:14px}
+pre{margin:0;background:var(--deep);border-radius:8px;padding:18px 20px;overflow-x:auto;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;scrollbar-color:var(--line) transparent}
+.code button{margin-top:10px}
+code{font:.92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+.own{background:var(--sky);color:var(--sea);padding:clamp(56px,8vw,96px) var(--edge)}
+.own p{margin-top:20px;font-size:clamp(18px,2vw,21px)}
+footer{padding:28px var(--edge) 40px;color:var(--soft);font-size:16px;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
+
+@media(max-width:760px){
+  body{font-size:17px}
+  .dash,dl{grid-template-columns:minmax(0,1fr)}
+  dt{padding-bottom:4px}dd{border:0;padding-top:0}
+  #line{min-height:3em}
+  .cat{display:none}
+  li{padding-left:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .play mark{animation:draw .6s cubic-bezier(.16,1,.3,1) backwards;animation-delay:calc(var(--i)*.22s)}
+  .play tr{animation:set .7s cubic-bezier(.16,1,.3,1) backwards;animation-delay:calc(.25s + var(--i)*.22s)}
+  @keyframes draw{from{background-size:0 3px}}
+  @keyframes set{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+
+<header><b>Personal AI accountant</b><a href="https://github.com/MohammadSalim13/personal-ai-accountant">GitHub</a></header>
+
+<main>
+<section class="hero">
+  <h1>Say what you spent. Your books keep themselves.</h1>
+  <p>Talk or type to Claude. It sorts each purchase, checks it, and saves it in your own Notion. Free, with the code on GitHub.</p>
+  <div class="go"><a href="#start">Set it up</a><a href="demo/#demo">Try the dashboard with sample data</a></div>
+</section>
+
+<section aria-label="Example">
+  <div class="say">
+    <div class="pick" role="group" aria-label="Choose an example">
+      <button aria-pressed="true">A normal day</button><button aria-pressed="false">Payday</button><button aria-pressed="false">In Persian</button><button aria-pressed="false">A mistake</button>
+    </div>
+    <p id="line" aria-live="polite">“<mark>Taxi 12</mark>, <mark>groceries 64</mark>, and <mark>lunch with Sara 23, by card</mark>.”</p>
+  </div>
+  <div class="book">
+    <table>
+      <thead><tr><th>Item</th><th class="cat">Category</th><th>Date</th><th>Amount</th></tr></thead>
+      <tbody id="rows">
+        <tr><td>Taxi</td><td class="cat">Transport</td><td>Today</td><td>12.00</td></tr>
+        <tr><td>Groceries</td><td class="cat">Groceries</td><td>Today</td><td>64.00</td></tr>
+        <tr><td>Lunch with Sara</td><td class="cat">Eating out</td><td>Today</td><td>23.00</td></tr>
+      </tbody>
+    </table>
+    <p id="why">Three purchases, three rows. Each one is checked before it is saved.</p>
+  </div>
+</section>
+
+<section class="dash">
+  <div>
+    <h2>Open it and see the month</h2>
+    <p>The dashboard reads your Notion each time you open it. It shows your pace against last month, where the money went, your limits, and this week day by day.</p>
+    <p>Months can follow the Gregorian or the Persian calendar. Switch with one tap.</p>
+    <a href="demo/#demo">Open the sample dashboard</a>
+  </div>
+  <a href="demo/#demo"><img src="dashboard.webp" width="1200" height="900" loading="lazy" alt="The dashboard with sample data: the total spent this month, a line of spending compared with the month before, and a bar for each day."></a>
+</section>
+
+<section class="words">
+  <h2>Things you can say</h2>
+  <dl>
+    <dt>“Change the last taxi to 15.”</dt><dd>Finds the entry and fixes it.</dd>
+    <dt>“Add this,” with a photo of a receipt</dt><dd>Saves the total, the shop and the date.</dd>
+    <dt>“Limit eating out to 300 a month.”</dt><dd>Sets a limit, and the dashboard shows how much is left.</dd>
+    <dt>“Rename Fun to Entertainment.”</dt><dd>Renames the category on every entry you ever saved.</dd>
+    <dt>“How much did I spend on eating out since October?”</dt><dd>Answers from your real entries.</dd>
+    <dt>“Write my monthly report.”</dt><dd>What changed, what stands out, and up to three suggestions based on your own numbers.</dd>
+  </dl>
+</section>
+
+<section class="start" id="start">
+  <h2>Set it up</h2>
+  <p>You need <a href="https://claude.com/claude-code">Claude Code</a>, Python 3.9 or later, and a Notion account.</p>
+  <ol>
+    <li>In claude.ai, open Settings, then Connectors, and connect Notion.</li>
+    <li>Get the project and start Claude Code in it.
+      <div class="code"><pre id="cmd">git clone https://github.com/MohammadSalim13/personal-ai-accountant.git
+cd personal-ai-accountant
+claude</pre><button id="copy">Copy commands</button></div></li>
+    <li>Type <code>/setup</code>. Claude asks for your currency, calendar and categories, then creates the tables in your Notion.</li>
+  </ol>
+</section>
+
+<section class="own">
+  <h2>Your entries live in your Notion</h2>
+  <p>Claude reads and writes them for you. This project has no server and no tracking. Git ignores your settings file, so it stays on your computer.</p>
+</section>
+</main>
+
+<footer><span>An independent project. Not made by Anthropic or Notion.</span><a href="https://github.com/MohammadSalim13/personal-ai-accountant">Read the code</a></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+// Words in [brackets] are underlined; {braces} mark the part that is refused.
+const examples = [
+  {say: '“[Taxi 12], [groceries 64], and [lunch with Sara 23, by card].”', rows: [['Taxi', 'Transport', 'Today', '12.00'], ['Groceries', 'Groceries', 'Today', '64.00'], ['Lunch with Sara', 'Eating out', 'Today', '23.00']], why: 'Three purchases, three rows. Each one is checked before it is saved.'},
+  {say: '“[My salary came in, 3,100], and [I paid the rent, 980].”', rows: [['Salary', 'Salary', 'Today', '+3,100.00'], ['Rent', 'Home and rent', 'Today', '980.00']], why: 'Income stays apart from spending, so the totals are right.'},
+  {say: '«[تاکسی ۱۲۰]، [ناهار ۲۵۰]»', rtl: true, rows: [['تاکسی', 'Transport', '2 Dey, 23 December', '120,000'], ['ناهار', 'Eating out', '2 Dey, 23 December', '250,000']], why: 'Your shorthand counts: here 120 means 120,000 toman. Dates show in both calendars.'},
+  {say: '“[Coffee 5], and {dinner tomorrow, 40}.”', rows: [['Coffee', 'Eating out', 'Today', '5.00'], ['Dinner', 'Eating out', 'Tomorrow', 'Not saved', true]], why: 'Tomorrow has not happened yet, so the dinner is stopped. A missing amount or an unknown category is stopped too.'},
+];
+const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const buttons = [...document.querySelectorAll('.pick button')];
+
+function show(n) {
+  const {say, rows, why, rtl} = examples[n];
+  buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === n));
+  let i = 0;
+  $('line').dir = rtl ? 'rtl' : 'ltr';
+  $('line').lang = rtl ? 'fa' : 'en';
+  $('line').replaceChildren(...say.split(/(\[.*?\]|\{.*?\})/).map(part => {
+    if (!/^[[{]/.test(part)) return part;
+    const mark = el('mark', {className: part[0] === '{' ? 'no' : '', textContent: part.slice(1, -1)});
+    mark.style.setProperty('--i', i++);
+    return mark;
+  }));
+  $('rows').replaceChildren(...rows.map(([item, category, date, amount, stopped], k) => {
+    const row = el('tr', {className: stopped ? 'stop' : ''}, el('td', {textContent: item}), el('td', {className: 'cat', textContent: category}), el('td', {textContent: date}), el('td', {textContent: amount}));
+    row.style.setProperty('--i', k);
+    return row;
+  }));
+  $('why').textContent = why;
+  $('line').classList.add('play');
+  $('rows').classList.add('play');
+}
+buttons.forEach((b, n) => b.addEventListener('click', () => show(n)));
+show(0);
+
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('cmd').textContent); $('copy').textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren($('cmd')); $('copy').textContent = 'Selected. Press Ctrl or Cmd and C'; }
+  setTimeout(() => { $('copy').textContent = 'Copy commands'; }, 2500);
+});
+}
+</script>
+</body></html>
