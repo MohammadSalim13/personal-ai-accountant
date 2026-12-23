@@ -7,7 +7,7 @@ No script checks an entry on the phone, so go through "Before you save" for ever
 - Save one row per item in the Expenses database: "taxi 120, coffee 180" is two rows.
 - Amount is a positive number in the currency from Settings. Follow the amount notes for shorthand and conversion. If the user names another currency, ask what it cost in theirs, and put the original in Note.
 - Date is today in the time zone from Settings, unless the user names another day. Save the Gregorian date. Never convert a Persian date from memory. On the computer, use the script. On the phone, add the day number minus one to the start of the month under "Persian months" on the Notion page: 28 Azar 1405 is 2026-11-22 plus 27 days, 2026-12-19.
-- Category links to a row in the Categories table. If none fits, use Other and put the detail in Note. Add a category only when the user asks.
+- Category links to a row in the Categories table. An item saved before keeps the category of its newest row, unless the user names one. If none fits, use Other and put the detail in Note. Add a category only when the user asks.
 - Leave Paid with empty if the user did not say it.
 - A photo of a receipt is one row: the total, the shop as Item, the date on the receipt. Split it only if asked. Ask if the total or date is unreadable.
 - "Same as yesterday" copies yesterday's entry with the new date.
@@ -26,8 +26,9 @@ No script checks an entry on the phone, so go through "Before you save" for ever
 1. **Nothing is missing.** Every row needs Item, Amount, Type, Category and Date. If the amount is missing or unclear, ask and never guess. If the item was bought before, offer its last price.
 2. **It is not saved already.** Look up the rows of every date in the message, not only the newest. If one has the same type and amount and looks like the same purchase, ask before you save a second.
 3. **Equal purchases in one message are real.** Do not ask. Number them in Note: "1 of 2", "2 of 2".
-4. **The amount is not odd.** Ask if it is below "Smallest amount", above "Ask above" (income too), or ten times above or below usual for this item or person.
-5. **The date is not in the future.** Never save a future date. Ask about a date over 60 days ago.
+4. **The amount is not odd.** Ask if it is below "Smallest amount", above "Ask above" (income too), or ten times above or below usual for this item or person. Above "Ask above" is fine if the same item was saved before within 10% of this amount.
+5. **An odd amount may be the day's total.** If that day already has rows in the same category that add up to less, ask this instead, before you save: "Is this one sale, or all of today's sales? 95 are saved, 7.9 million." If it is all, save only the rest, as a normal row unless the user said "about".
+6. **The date is not in the future.** Never save a future date or ask about it. Say it is not saved, and "Tell me when you have paid." Ask about a date over 60 days ago.
 
 ## Asking
 
