@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 CONFIG = Path(__file__).resolve().parent.parent / "config.local.json"
 REQUIRED = ["Item", "Amount", "Type", "Category", "date:Date:start"]
-OPTIONAL = ["Paid with", "Note", "date:Date:end", "date:Date:is_datetime"]
+OPTIONAL = ["Paid with", "Note", "Rough", "date:Date:end", "date:Date:is_datetime"]
 
 
 def notion_id(value):
@@ -52,13 +52,13 @@ def check_row(row, config, today, partial=False):
         if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount):
             errors.append(f"Amount {amount!r} must be a number, not text")
         elif amount <= 0:
-            errors.append(f"Amount {amount} must be positive; use Type for income or expense")
+            errors.append(f"Amount {amount} must be positive; use Type for income, expense or refund")
         elif amount < config["smallest_amount"]:
             errors.append(f"Amount {amount} is below {config['smallest_amount']} {config['currency']}: check the unit")
-        elif amount > config["ask_above"] and row.get("Type") != "Income":
+        elif amount > config["ask_above"]:
             warnings.append(f"{amount:,} {config['currency']} is a large amount")
 
-    for name, allowed in [("Type", ["Expense", "Income"]), ("Paid with", config["paid_with"])]:
+    for name, allowed in [("Type", ["Expense", "Income", "Refund"]), ("Paid with", config["paid_with"]), ("Rough", ["__YES__", "__NO__"])]:
         if row.get(name) and row[name] not in allowed:
             errors.append(f"{name} {row[name]!r} is not one of: {', '.join(allowed)}")
 
@@ -70,23 +70,25 @@ def check_row(row, config, today, partial=False):
             errors.append(f"Category must be a list with one link from the Categories table ({names}). "
                           "If the category is new, bring config.local.json up to date first")
         elif row.get("Type") == "Expense" and known[notion_id(linked[0])].get("income_only"):
-            errors.append(f"Category {known[notion_id(linked[0])]['name']} is only for Income")
+            errors.append(f"Category {known[notion_id(linked[0])]['name']} is only for Income or a Refund to a customer")
 
-    day = row.get("date:Date:start")
-    if day:
+    day, last = row.get("date:Date:start"), row.get("date:Date:end")
+    for text in filter(None, (day, last)):
         try:
-            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(day)):
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(text)):
                 raise ValueError
-            parsed = date.fromisoformat(day)
+            parsed = date.fromisoformat(text)
         except ValueError:
-            errors.append(f"Date {day!r} must be a real day written YYYY-MM-DD")
+            errors.append(f"Date {text!r} must be a real day written YYYY-MM-DD")
         else:
             if parsed > today:
-                errors.append(f"Date {day} is in the future; today is {today}")
-            elif parsed < today - timedelta(days=config["confirm_older_than_days"]):
+                errors.append(f"Date {text} is in the future; today is {today}")
+            elif text == day and parsed < today - timedelta(days=config["confirm_older_than_days"]):
                 warnings.append(f"{day} is a long time ago")
-    if row.get("date:Date:end"):
-        errors.append("Date must be one day, not a range")
+    if last and row.get("Rough") != "__YES__":
+        errors.append("Date must be one day, not a range, unless the row is Rough")
+    elif last and (not day or str(last) <= str(day)):
+        errors.append(f"A range needs a start before its end, not {day} to {last}")
     return errors, warnings
 
 
@@ -111,7 +113,7 @@ def check_call(tool, args, config, today):
         row_errors, row_warnings = check_row(row, config, today)
         key = (str(row.get("Item")).strip().lower(), row.get("Amount"), row.get("date:Date:start"), row.get("Note") or "")
         if key in seen:
-            row_errors.append("same item, amount and date as another row here; if both are real, tell them apart in Note")
+            row_errors.append("same item, amount and date as another row here; if both are real, number them in Note: 1 of 2, 2 of 2")
         seen.add(key)
         errors += [label + text for text in row_errors]
         warnings += [label + text for text in row_warnings]
