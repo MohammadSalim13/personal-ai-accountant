@@ -66,6 +66,7 @@ summary>:first-child::before{content:"";display:inline-block;margin-inline-end:8
 .months .in{background:#fff}.months .in.rough{background:#ffffff33;border:2px dashed #fff}.months .out{background:var(--sky)}.months .out.rough{background:#8fd3ff33;border:2px dashed var(--sky)}
 .wallets{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;margin:16px 0 0;padding:0;font-size:15px}
 .wallets small{font-size:13px;color:var(--soft)}
+.wallets .low{color:var(--pink);font-weight:600}
 .wallets button{border:0;padding:0;text-decoration:underline;text-underline-offset:.2em}
 .debts{list-style:none;margin:8px 0 0;padding:0}
 .debts li{display:flex;gap:4px 16px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -572,11 +573,12 @@ function drawWallets() {
     if (w.day < readFrom) return ['', book.reading ? 'reading…' : 'Not fully read'];
     const list = entries.filter(e => e.wallet === w.id && e.day >= w.day);
     const guess = list.some(e => e.rough) || empty.some(g => gap(g.start > w.day ? g.start : w.day, g.end) >= 3) || (firstDay && gap(w.day, firstDay) >= 3);
-    return [(guess ? 'about ' : '') + full(cents(w.start + sum(list, 'moved'))), `counted ${yearText(w.day)}`];
+    const left = cents(w.start + sum(list, 'moved'));
+    return [(guess ? 'about ' : '') + full(left), `${left < 0 ? 'last ' : ''}counted ${yearText(w.day)}`, left < 0];
   };
-  const more = wallets.length - 3;
-  const button = el('button', {textContent: allWallets ? 'Show fewer' : `${more} more`, ariaExpanded: allWallets, onclick: () => { allWallets = !allWallets; drawWallets(); $('wallets').querySelector('button').focus(); }});
-  $('wallets').replaceChildren(...(allWallets ? wallets : wallets.slice(0, 3)).map(w => { const [amount, note] = line(w); return el('li', {}, el('span', {dir: 'auto', textContent: w.name}), ' ', el('b', {textContent: amount}), ' ', el('small', {textContent: note})); }),
+  const lines = wallets.map(line), more = wallets.length - 3, low = lines.slice(3).filter(l => l[2]).length;
+  const button = el('button', {textContent: allWallets ? 'Show fewer' : `${more} more${low ? `, ${low} below zero` : ''}`, ariaExpanded: allWallets, onclick: () => { allWallets = !allWallets; drawWallets(); $('wallets').querySelector('button').focus(); }});
+  $('wallets').replaceChildren(...(allWallets ? wallets : wallets.slice(0, 3)).map((w, i) => { const [amount, note, below] = lines[i]; return el('li', {}, el('span', {dir: 'auto', textContent: w.name}), ' ', el('b', {textContent: amount}), ' ', ...(below ? [el('small', {className: 'low', textContent: 'below zero, count it again'}), ' '] : []), el('small', {textContent: note})); }),
     ...(more > 0 ? [el('li', {}, button)] : []));
 }
 
