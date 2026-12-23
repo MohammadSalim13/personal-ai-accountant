@@ -40,18 +40,21 @@ svg text{fill:var(--soft);font-size:13px}
 .track{position:relative;height:18px}
 .track i{position:absolute;inset:0 auto 0 0;background:var(--sea);border-radius:0 4px 4px 0;min-width:2px}
 .track u{position:absolute;top:-4px;bottom:-4px;width:3px;background:#a3003f;box-shadow:0 0 0 2px var(--sky)}
+.track .rough{background:#0a254026;border:2px dashed var(--sea);border-inline-start:0}
 .cat small{display:block;font-size:13px;line-height:1.35}
 .cat .over{color:#8c0036;font-weight:600}
 .num{text-align:end;font-variant-numeric:tabular-nums}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:16px 0 40px;text-align:center;font-size:14px}
 .week div{display:flex;flex-direction:column;justify-content:flex-end;height:150px}
 .week i{display:block;background:var(--sky);border-radius:4px 4px 0 0;width:min(24px,100%);margin:4px auto 0}
+.week .rough{background:#8fd3ff33;border:2px dashed var(--sky)}
+.week .rough{border-bottom:0}
 .week span{border-top:1px solid var(--past);padding-top:4px;color:var(--soft)}
 .week .now{color:var(--ink);font-weight:600}
 .months{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin-top:16px}
 .months div{font-size:14px}.months small{display:block;font-size:13px;color:var(--soft)}
 .months i{display:block;height:12px;border-radius:0 4px 4px 0;min-width:1px;margin-top:6px}
-.months .in{background:#fff}.months .out{background:var(--sky)}
+.months .in{background:#fff}.months .in.rough{background:#ffffff33;border:2px dashed #fff}.months .out{background:var(--sky)}.months .out.rough{background:#8fd3ff33;border:2px dashed var(--sky)}
 #list{background:var(--deep)}
 #list header{padding:0;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:12px}
 input{background:var(--sea);border:1px solid var(--past);padding:0 12px;width:min(100%,300px)}
@@ -101,7 +104,7 @@ td small{display:block;color:var(--soft);font-size:13px}
     <p id="weekLead" class="soft"></p>
     <div id="week" class="week"></div>
     <h2>Six months</h2>
-    <p class="soft">White is money in, blue is money spent.</p>
+    <p class="soft" id="monthsLead"></p>
     <div id="months" class="months"></div>
   </section>
   <section id="list">
@@ -130,6 +133,7 @@ const gap = (from, to) => Math.round((time(to) - time(from)) / DAY);
 const formats = Object.fromEntries([['Persian', 'persian'], ['Gregorian', 'gregory']].map(([name, ca]) => [name, new Intl.DateTimeFormat('en-u-ca-' + ca, {timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric'})]));
 const parts = (day, cal = calendar) => { const p = {}; for (const {type, value} of formats[cal].formatToParts(time(day))) p[type] = value; return {day: +p.day, month: p.month, year: p.relatedYear || p.year}; };
 const dayText = (day, cal) => { const p = parts(day, cal); return `${p.day} ${p.month}`; };
+const daysText = (from, to, cal) => { const a = parts(from, cal), b = parts(to, cal); return from >= to ? dayText(from, cal) : `${a.month === b.month ? a.day : dayText(from, cal)} to ${dayText(to, cal)}`; };
 const other = () => calendar === 'Persian' ? 'Gregorian' : 'Persian';
 
 function monthsIn(cal) {
@@ -155,6 +159,10 @@ const roundUp = v => { const unit = 10 ** Math.floor(Math.log10(v || 1)); return
 const cents = n => Math.round(n * 100) / 100;
 const sum = (list, key) => cents(list.reduce((t, e) => t + e[key], 0));
 const within = (start, end) => entries.filter(e => e.day >= start && e.day < end);
+// A rough amount came from the user as a guess. Every total that holds one says "about".
+const isRough = (list, key) => list.some(e => e.rough && e[key]);
+const about = (list, key) => isRough(list, key) ? 'about ' : '';
+const DASHED = 'A dashed bar includes a rough amount.';
 const inMonth = m => within(m.start, m.end);
 // The first `days` days of a month.
 const firstDays = (m, days) => ({name: m.name, start: m.start, end: shift(m.start, Math.min(days, m.days))});
@@ -164,7 +172,7 @@ const byCategory = (list, key) => list.reduce((map, e) => e[key] ? map.set(e.cat
 // A refund lowers what was spent, or money in when the category is only for income.
 function entry(e, {income, skip} = {}) {
   const amount = e.type === 'Expense' ? e.amount : -e.amount, lowersIncome = income && e.type === 'Refund', isIncome = e.type === 'Income' || lowersIncome;
-  return {...e, tag: skip ? 'Not counted' : e.type === 'Refund' ? 'Refund' : '',
+  return {...e, tag: [skip ? 'Not counted' : e.type === 'Refund' ? 'Refund' : '', e.rough ? 'Rough' : ''].filter(Boolean).join(', '),
     aside: skip ? amount : 0,
     spent: skip || isIncome ? 0 : amount,
     income: skip || !isIncome ? 0 : lowersIncome ? -e.amount : e.amount};
@@ -174,7 +182,8 @@ function entry(e, {income, skip} = {}) {
 function findEmpty() {
   const list = [], add = (from, to) => { if (from < to && gap(from, to) >= 3) list.push({start: from, end: to, days: gap(from, to)}); };
   let from = firstDay || readFrom;
-  for (const {day} of [...entries].reverse()) if (day >= from && day < today) { add(from, day); from = shift(day, 1); }
+  // A rough entry covers every day up to its last one.
+  for (const {day, last} of [...entries].reverse()) if (last >= from && day < today) { add(from, day); from = shift(last, 1); }
   add(from, today);
   return list;
 }
@@ -189,13 +198,14 @@ function missing(p) {
   if (gaps.length) {
     const inside = gaps.reduce((t, g) => t + gap(g.start > p.start ? g.start : p.start, g.end < p.end ? g.end : p.end), 0);
     says.push(`No entries for ${total} days, the real total may be higher.`,
-      `Missing: ${gaps.map(g => `${dayText(g.start)} to ${dayText(shift(g.end, -1))}`).join(', ')}${inside < total ? `, ${inside} of them ${p.name}` : ''}.`);
+      `Missing: ${gaps.map(g => daysText(g.start, shift(g.end, -1))).join(', ')}${inside < total ? `, ${inside} of them ${p.name}` : ''}.`);
   }
   return says.join(' ');
 }
 
 // Both must have nothing missing, or the percentage would compare what was written down, not what was spent.
-function compare(now, past, amount, before) {
+function compare(now, past, key) {
+  const list = within(now.start, now.end), old = within(past.start, past.end), amount = sum(list, key), before = sum(old, key);
   const lacks = missing(now);
   if (lacks) return lacks;
   if (past.start < readFrom) return `${past.whole} is not fully read, so there is no comparison.`;
@@ -203,7 +213,7 @@ function compare(now, past, amount, before) {
   if (missing(past)) return `Entries are missing in ${past.name}, so there is no comparison.`;
   if (!(before > 0)) return `Nothing was spent in ${past.name}, so there is no comparison.`;
   const change = Math.round((amount / before - 1) * 100);
-  return change ? `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} than ${past.name}.` : `About the same as ${past.name}.`;
+  return change ? `${isRough([...list, ...old], key) ? 'About ' : ''}${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} than ${past.name}.` : `About the same as ${past.name}.`;
 }
 
 // Notion values are other people's text: they only ever go in as text nodes.
@@ -236,11 +246,20 @@ async function query(mcp, data) {
   return answer;
 }
 
-const readPage = () => query(book.mcp, {
-  mode: 'view', view_url: cfg.expenses_view, page_size: 100,
-  filter_properties: ['Item', 'Amount', 'Type', 'Category', 'Date', 'Paid with', 'Note'],
-  ...(book.cursor && {start_cursor: book.cursor}),
-});
+async function readPage() {
+  try {
+    return await query(book.mcp, {
+      mode: 'view', view_url: cfg.expenses_view, page_size: 100,
+      filter_properties: ['Item', 'Amount', 'Type', 'Category', 'Date', 'Paid with', 'Note', ...(book.old ? [] : ['Rough'])],
+      ...(book.cursor && {start_cursor: book.cursor}),
+    });
+  } catch (e) {
+    // A book from before rough amounts has no such property. Ask once more without it.
+    if (book.old || book.cursor || e.code !== 'tool_error') throw e;
+    book.old = true;
+    return readPage();
+  }
+}
 
 // The view is sorted newest first, so a month is complete once a day before it turns up. Each month shows as soon as it is.
 async function readMonths(answer) {
@@ -286,12 +305,12 @@ function useRow(r) {
   if (r.url && book.seen.has(r.url)) return; // a row can come twice when the book changes between two pages
   book.seen.add(r.url);
   book.count++;
-  const day = (r['date:Date:start'] || '').slice(0, 10), amount = Number(r.Amount);
+  const day = (r['date:Date:start'] || '').slice(0, 10), end = (r['date:Date:end'] || '').slice(0, 10), amount = Number(r.Amount), rough = yes(r.Rough);
   if (day > book.oldest) book.sorted = false;
   if (day) book.oldest = day;
   if (!day || !(amount > 0) || !['Expense', 'Income', 'Refund'].includes(r.Type)) { book.broken++; return; }
   const kind = kinds.get(idOf(r.Category));
-  entries.push(entry({item: r.Item || 'No name', amount, type: r.Type, category: kind?.name || 'No category', day, paid: r['Paid with'] || '', note: r.Note || ''}, kind));
+  entries.push(entry({item: r.Item || 'No name', amount, type: r.Type, category: kind?.name || 'No category', day, rough, last: rough && end > day ? end : day, paid: r['Paid with'] || '', note: r.Note || ''}, kind));
 }
 
 function sample() {
@@ -303,10 +322,11 @@ function sample() {
   entries = [];
   for (let i = 0; i < 200; i++) {
     const day = shift(today, -i), date = parts(day, 'Gregorian').day;
-    const add = (item, category, amount, type = 'Expense') => entries.push(entry({item, category, amount, type, day, paid: 'Card', note: ''}, {skip: category === 'Cash withdrawal'}));
+    const add = (item, category, amount, type = 'Expense') => entries.push(entry({item, category, amount, type, day, last: day, paid: 'Card', note: ''}, {skip: category === 'Cash withdrawal'}));
     usual.forEach(([item, category, base, every], k) => { if ((i + k) % every === 0) add(item, category, Math.round(base * (0.7 + (i * 5 + k * 3) % 7 / 10))); });
     if (i % 30 === 0) add('Sara paid her share of dinner', 'Eating out', 11, 'Refund');
     if (i % 30 === 1) add('Cash machine', 'Cash withdrawal', 100);
+    if (i % 30 === 3) entries.push(entry({item: 'Snacks', category: 'Eating out', amount: 40, type: 'Expense', day, last: shift(day, 2), rough: true, paid: '', note: '“maybe 40 on snacks since then”'}));
     for (const [on, item, category, amount, type] of monthly) if (on === date) add(item, category, amount, type);
   }
 }
@@ -385,13 +405,13 @@ function show() {
   // Nothing to add up is not the same as zero, so such a month has no figures, bars or charts.
   const unread = month.start < readFrom, blank = unread || !list.length;
   $('charts').hidden = $('where').hidden = $('list').hidden = blank;
-  $('title').textContent = unread ? 'Not fully read' : blank ? `No entries in ${month.name}${current ? ' yet' : ''}` : out < 0 ? `${short(-out)} ${settings.currency} more came back than you spent in ${month.name}` : out ? `You spent ${short(out)} ${settings.currency} in ${month.name}` : `Nothing spent in ${month.name}${current ? ' yet' : ''}`;
+  $('title').textContent = unread ? 'Not fully read' : blank ? `No entries in ${month.name}${current ? ' yet' : ''}` : out < 0 ? `${short(-out)} ${settings.currency} more came back than you spent in ${month.name}` : out ? `You spent ${about(list, 'spent')}${short(out)} ${settings.currency} in ${month.name}` : `Nothing spent in ${month.name}${current ? ' yet' : ''}`;
   $('lead').textContent = unread ? `Only part of ${month.name} has been read from Notion, so there is no total.`
     : blank ? missing(now)
-    : past ? compare(now, past, out, sum(pastSpent, 'spent')) : `${missing(now)} This is the oldest month shown, so there is no comparison.`.trim();
-  $('figures').replaceChildren(...(blank ? [] : [['Spent', out], ['Money in', income], ['Left over', cents(income - out)], ['Average a day', Math.round(out / lastDay)], ['Entries', list.length]])
-    .map(([k, v]) => el('div', {}, el('dt', {textContent: k}), el('dd', {textContent: full(v)}))));
-  $('aside').textContent = blank ? '' : asideText(byCategory(list, 'aside'));
+    : past ? compare(now, past, 'spent') : `${missing(now)} This is the oldest month shown, so there is no comparison.`.trim();
+  $('figures').replaceChildren(...(blank ? [] : [['Spent', out, about(list, 'spent')], ['Money in', income, about(list, 'income')], ['Left over', cents(income - out), about(list, 'spent') || about(list, 'income')], ['Average a day', Math.round(out / lastDay)], ['Entries', list.length]])
+    .map(([k, v, more = '']) => el('div', {}, el('dt', {textContent: k}), el('dd', {textContent: more + full(v)}))));
+  $('aside').textContent = blank ? '' : asideText(byCategory(list, 'aside'), about(list, 'aside'));
   $('aside').hidden = !$('aside').textContent;
 
   drawCharts();
@@ -401,12 +421,13 @@ function show() {
   const spending = cats.reduce((t, [, v]) => t + Math.max(0, v), 0);
   const top = Math.max(1, ...cats.map(([name, v]) => Math.max(v, limits.get(name) || 0)));
   $('whereTitle').textContent = spending ? `${cats[0][0]} took the most: ${Math.round(cats[0][1] / spending * 100)}% of spending` : 'No spending to break down';
-  $('whereLead').textContent = !cats.length ? '' : limits.size ? 'The red line marks a category’s monthly limit.' : 'Tell Claude a monthly limit for a category to see it here.';
+  $('whereLead').textContent = !cats.length ? '' : (limits.size ? 'The red line marks a category’s monthly limit.' : 'Tell Claude a monthly limit for a category to see it here.') + (isRough(list, 'spent') ? ' ' + DASHED : '');
   $('cats').replaceChildren(...cats.map(([name, v]) => {
-    const limit = limits.get(name), was = old.get(name) || 0, track = el('div', {className: 'track'}, ...(v > 0 ? [el('i', {style: `width:${v / top * 100}%`})] : []));
+    const limit = limits.get(name), was = old.get(name) || 0, more = about(list.filter(e => e.category === name), 'spent');
+    const track = el('div', {className: 'track'}, ...(v > 0 ? [el('i', {className: more && 'rough', style: `width:${v / top * 100}%`})] : []));
     if (limit) track.append(el('u', {style: `left:calc(${limit / top * 100}% - 2px)`}));
-    const side = el('div', {className: 'num'}, el('b', {textContent: short(v)}));
-    if (limit) side.append(el('small', {className: v > limit ? 'over' : '', textContent: v > limit ? `${short(v - limit)} over the limit` : `${short(limit - v)} left of ${short(limit)}`}));
+    const side = el('div', {className: 'num'}, el('b', {textContent: more + short(v)}));
+    if (limit) side.append(el('small', {className: v > limit ? 'over' : '', textContent: v > limit ? `${more}${short(v - limit)} over the limit` : `${more}${short(limit - v)} left of ${short(limit)}`}));
     else if (was) side.append(el('small', {textContent: v === was ? `Same as ${before.name}` : `${v > was ? '+' : '−'}${short(Math.abs(v - was))} on ${before.name}`}));
     return el('div', {className: 'cat'}, el('span', {textContent: name}), track, side);
   }));
@@ -415,12 +436,13 @@ function show() {
     if (m.start < readFrom) return {name: m.name, lacks: 'Not fully read'};
     if (!inMonth(m).length) return {name: m.name, lacks: firstDay >= m.end ? 'Before your first entry' : 'No entries'};
     const days = emptyIn(m).reduce((t, g) => t + g.days, 0);
-    return {name: m.name, in: sum(inMonth(m), 'income'), out: sum(inMonth(m), 'spent'), but: startsLate(m) ? `From ${dayText(firstDay)}` : days ? `No entries for ${days} days` : ''};
+    return {name: m.name, list: inMonth(m), in: sum(inMonth(m), 'income'), out: sum(inMonth(m), 'spent'), but: startsLate(m) ? `From ${dayText(firstDay)}` : days ? `No entries for ${days} days` : ''};
   });
   const most = Math.max(1, ...all.flatMap(x => x.lacks ? [] : [x.in, x.out]));
   $('months').replaceChildren(...all.map(x => x.lacks ? el('div', {}, el('b', {textContent: x.name}), el('small', {textContent: x.lacks})) : el('div', {}, el('b', {textContent: x.name}),
-    el('i', {className: 'in', style: `width:${Math.max(0, x.in) / most * 100}%`}), el('span', {textContent: `${short(x.in)} in`}),
-    el('i', {className: 'out', style: `width:${Math.max(0, x.out) / most * 100}%`}), el('span', {textContent: `${short(x.out)} spent`}), el('small', {textContent: x.but}))));
+    el('i', {className: isRough(x.list, 'income') ? 'in rough' : 'in', style: `width:${Math.max(0, x.in) / most * 100}%`}), el('span', {textContent: `${about(x.list, 'income')}${short(x.in)} in`}),
+    el('i', {className: isRough(x.list, 'spent') ? 'out rough' : 'out', style: `width:${Math.max(0, x.out) / most * 100}%`}), el('span', {textContent: `${about(x.list, 'spent')}${short(x.out)} spent`}), el('small', {textContent: x.but}))));
+  $('monthsLead').textContent = 'White is money in, blue is money spent.' + (all.some(x => x.list && (isRough(x.list, 'spent') || isRough(x.list, 'income'))) ? ' ' + DASHED : '');
   drawWeek();
   showRows();
 }
@@ -429,26 +451,26 @@ function show() {
 const tidy = n => { const unit = [1e9, 1e6, 1e3].find(u => n >= u && n >= 10000); return unit && n % (unit / 10) === 0 ? short(n) : full(n); };
 
 // Money that only moved. Each category is netted by itself: cash taken out and a loan received must not hide each other.
-function asideText(map) {
+function asideText(map, more) {
   const all = [...map], went = all.filter(([, v]) => v > 0), came = all.filter(([, v]) => v < 0);
   const say = (list, words) => {
     const total = tidy(cents(list.reduce((t, [, v]) => t + Math.abs(v), 0))), detail = list.map(([name, v]) => list.length > 1 ? `${name} ${tidy(Math.abs(v))}` : name).join(', ');
     return list.length ? [`${total}${words} (${detail})`] : [];
   };
   const text = [...say(went, came.length ? ' went out' : ''), ...say(came, ' came in')].join(', ');
-  return text && `Not counted: ${text}`;
+  return text && `Not counted: ${more}${text}`;
 }
 
 function drawWeek() {
   const start = shift(today, -((new Date(time(today)).getUTCDay() - settings.week + 7) % 7)), done = gap(start, today) + 1;
-  const days = Array.from({length: 7}, (_, i) => { const day = shift(start, i); return {day, total: sum(within(day, shift(day, 1)), 'spent')}; });
+  const days = Array.from({length: 7}, (_, i) => { const day = shift(start, i), list = within(day, shift(day, 1)); return {day, list, total: sum(list, 'spent'), more: about(list, 'spent')}; });
   const total = cents(days.reduce((t, d) => t + d.total, 0)), most = Math.max(1, ...days.map(d => d.total));
   const now = {name: 'this week', start, end: shift(today, 1)}, past = {name: 'the same days last week', whole: 'Last week', start: shift(start, -7), end: shift(start, done - 7)};
   const unread = start < readFrom, none = !within(start, now.end).length;
   $('week').hidden = unread || none;
-  $('weekTitle').textContent = unread ? 'This week: not fully read' : none ? 'No entries this week yet' : `This week: ${short(total)} ${settings.currency}`;
-  $('weekLead').textContent = unread ? '' : `From ${dayText(start)}. ${none ? missing(now) : compare(now, past, total, sum(within(past.start, past.end), 'spent'))}`;
-  $('week').replaceChildren(...days.map(d => el('div', {title: `${dayText(d.day)}: ${within(d.day, shift(d.day, 1)).length ? full(d.total) : 'no entries'}`}, d.total ? short(d.total) : '', el('i', {style: `height:${Math.max(0, d.total) / most * 90}px`}),
+  $('weekTitle').textContent = unread ? 'This week: not fully read' : none ? 'No entries this week yet' : `This week: ${about(within(start, now.end), 'spent')}${short(total)} ${settings.currency}`;
+  $('weekLead').textContent = unread ? '' : `From ${dayText(start)}. ${none ? missing(now) : compare(now, past, 'spent')}`;
+  $('week').replaceChildren(...days.map(d => el('div', {title: `${dayText(d.day)}: ${d.list.length ? d.more + full(d.total) : 'no entries'}`}, d.total ? short(d.total) : '', el('i', {className: d.more && 'rough', style: `height:${Math.max(0, d.total) / most * 90}px`}),
     el('span', {className: d.day === today ? 'now' : '', textContent: WEEKDAYS[new Date(time(d.day)).getUTCDay()].slice(0, 3)}))));
 }
 
@@ -460,8 +482,8 @@ function showRows() {
   $('rows').replaceChildren(...shown.map(e => el('tr', {},
     el('td', {dir: 'auto'}, e.item, ...(e.note ? [el('small', {textContent: e.note})] : [])),
     el('td', {className: 'wide', textContent: e.category}),
-    el('td', {}, dayText(e.day), el('small', {textContent: dayText(e.day, other())})),
-    el('td', {className: 'num'}, (e.income < 0 ? '−' : e.type === 'Expense' ? '' : '+') + full(e.amount), ...(e.tag ? [el('small', {textContent: e.tag})] : [])))));
+    el('td', {}, daysText(e.day, e.last), el('small', {textContent: daysText(e.day, e.last, other())})),
+    el('td', {className: 'num'}, (e.rough ? 'about ' : '') + (e.income < 0 ? '−' : e.type === 'Expense' ? '' : '+') + full(e.amount), ...(e.tag ? [el('small', {textContent: e.tag})] : [])))));
   $('none').hidden = list.length > 0;
   $('more').hidden = shown.length === list.length;
   $('more').textContent = `Show all ${list.length} entries`;
@@ -475,7 +497,7 @@ function drawCharts() {
   const running = a => a.reduce((r, v, i) => (r[i] = cents((r[i - 1] || 0) + v), r), []);
   const now = perDay(month), nowSum = running(now), oldSum = running(perDay(before)), hasPast = oldSum[31] > 0 && !missing(before), oldDays = Math.min(days, before?.days || 0);
   const width = $('pace').clientWidth, left = 46, right = 12, step = (width - left - right) / days, x = d => left + (d - 0.5) * step;
-  const day = Math.min(hover || lastDay, days);
+  const day = Math.min(hover || lastDay, days), onDay = d => within(shift(month.start, d - 1), shift(month.start, d));
 
   // Refunds can take a day, or the first days of a month, below zero.
   const frame = (node, height, top, low) => {
@@ -499,12 +521,12 @@ function drawCharts() {
 
   const bars = frame($('days'), 150, ...ends(now)), zero = bars.y(0);
   for (let d = 1; d <= days; d++) if (now[d]) {
-    const w = Math.min(24, step - 2), h = Math.max(2, Math.abs(zero - bars.y(now[d]))), r = Math.min(4, w / 2, h), up = now[d] > 0 ? -1 : 1;
-    $('days').append(svg('path', {d: `M${x(d) - w / 2} ${zero}v${up * (h - r)}q0 ${up * r} ${r} ${up * r}h${w - 2 * r}q${r} 0 ${r} ${-up * r}v${-up * (h - r)}z`, fill: d === day ? 'var(--pink)' : 'var(--sky)'}));
+    const w = Math.min(24, step - 2), h = Math.max(2, Math.abs(zero - bars.y(now[d]))), r = Math.min(4, w / 2, h), up = now[d] > 0 ? -1 : 1, fill = d === day ? 'var(--pink)' : 'var(--sky)', rough = isRough(onDay(d), 'spent');
+    $('days').append(svg('path', {d: `M${x(d) - w / 2} ${zero}v${up * (h - r)}q0 ${up * r} ${r} ${up * r}h${w - 2 * r}q${r} 0 ${r} ${-up * r}v${-up * (h - r)}z`, fill, ...(rough && {'fill-opacity': 0.2, stroke: fill, 'stroke-width': 1.5, 'stroke-dasharray': '4 3'})}));
   }
 
-  const date = shift(month.start, day - 1), when = `${dayText(date)} (${dayText(date, other())})`;
-  $('read').textContent = (day <= lastDay ? `${when}: ${within(date, shift(date, 1)).length ? short(now[day]) : 'no entries'} that day, ${short(nowSum[day])} so far this month.` : `${when} is still ahead.`)
+  const date = shift(month.start, day - 1), when = `${dayText(date)} (${dayText(date, other())})`, list = onDay(day), guess = list.find(e => e.rough && e.spent);
+  $('read').textContent = (day <= lastDay ? `${when}: ${list.length ? about(list, 'spent') + short(now[day]) : 'no entries'} that day, ${about(within(month.start, shift(date, 1)), 'spent')}${short(nowSum[day])} so far this month.${guess ? ` A rough amount here covers ${daysText(guess.day, guess.last)}.` : ''}` : `${when} is still ahead.`)
     + (hasPast ? ` The grey line is ${before.name}: ${short(oldSum[Math.min(day, oldDays)])} by the same day.` : '');
   $('pace').setAttribute('aria-label', `Running total of spending in ${month.name}. Use the left and right arrow keys to read each day.`);
 }
