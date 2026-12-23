@@ -391,7 +391,7 @@ function useRow(r) {
 function sample() {
   useSettings({Currency: 'USD', Calendar: 'Gregorian', 'Week starts on': 'Monday'});
   readFrom = '';
-  limits = new Map([['Eating out', 330], ['Groceries', 600], ['Fun', 80]]);
+  limits = new Map([['Eating out', 330], ['Groceries', 600], ['Fun', 120]]);
   const usual = [['Supermarket', 'Groceries', 64, 4], ['Lunch', 'Eating out', 17, 2], ['Taxi', 'Transport', 12, 3], ['Coffee', 'Eating out', 5, 2], ['Pharmacy', 'Health', 23, 13], ['Cinema', 'Fun', 28, 9]];
   const monthly = [[1, 'Salary', 'Salary', 3100, 'Income'], [3, 'Rent', 'Home and rent', 980], [6, 'Phone plan', 'Bills', 35], [9, 'Music', 'Subscriptions', 11], [12, 'Guitar lesson', 'Fun', 25]];
   const tagOf = {Supermarket: 'Family', Rent: 'Family', Pharmacy: 'Family', Coffee: 'Friends', Cinema: 'Friends', 'Concert ticket': 'Friends', 'Sandwich and soda': 'Friends', 'Guitar lesson': 'Learning'};
