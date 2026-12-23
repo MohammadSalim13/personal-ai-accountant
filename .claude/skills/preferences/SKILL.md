@@ -33,7 +33,7 @@ One row per wallet in `notion.wallets_source`, read through `notion.wallets_view
   4. Put `wallets`, `notion.wallets_source` and `notion.wallets_view` in the config.
   5. Add `rules/wallets.md` to the Notion page, as `phone.md` in the `setup` skill describes.
   6. If `dashboard_slug` is set, publish the dashboard again.
-- **Add:** ask what the wallet has now. That is its `Start amount`, with today as `Start day`. The first one is the default. If the user adds one for cash, money from a cash machine is "Between wallets" from then on, no longer "Cash withdrawal".
+- **Add:** ask what the wallet has now. That is its `Start amount`, with today as `Start day`. The first one is the default. If the user adds one for cash, money from a cash machine is a move between wallets from then on, as "Wallets" in the rules says, no longer "Cash withdrawal".
 - **What is in it now, rename, default:** change its row. For a new count, follow "Wallets" in the rules. A new default changes no saved entry.
 - **Remove:** say what is still in it, and offer to move that to another wallet first. Its entries stay and count as before, but without a wallet. Confirm before you delete the row.
 
