@@ -30,11 +30,11 @@ The script itself asks the user about an amount above `ask_above` and about an o
 
 If Notion does not know `Rough` or the type `Refund`, the book is from an older version. Save the rows that need neither, and offer `/setup` to bring it up to date.
 
-To fix an entry, find its row and update it. Confirm with the user before you delete anything.
+To fix an entry, find its row and update it. Confirm with the user before you delete anything, with one exception: when later purchases use up a rough or "rest of" row, remove that row without asking, as "Rough amounts" in the rules says. The reply says that the row was removed, and gives the new total.
 
 ## Answering questions
 
-Run `python3 scripts/periods.py` for the dates of this and earlier weeks and months. It follows the user's calendar and first day of the week. Then query Notion in SQL mode and let SQL do the sums. Never add up amounts yourself.
+Run `python3 scripts/periods.py` for the dates of this and earlier weeks and months. It follows the user's calendar and first day of the week. Then query Notion in SQL mode and let SQL do the sums.
 
 For what was spent or came in, start from the "Totals" query in `.claude/skills/monthly-report/SKILL.md`. It knows refunds and categories that are not counted. Use its "Days with entries" query with `python3 scripts/periods.py gaps` before you compare two periods or call a total complete. "Answers and reports" in the rules says how to word both.
 
@@ -46,7 +46,7 @@ Say which dates the answer covers. When an unfinished month is compared with an 
 
 Notion's free plan gives SQL and rows mode a small allowance, shared by the whole workspace, that refills within the hour. View mode has none. So use view mode for lists and single rows, and keep SQL for sums. Answer a question with as few queries as you can.
 
-If the allowance is used up, do not wait or suggest an upgrade. Page through `notion.expenses_view` in view mode until the dates are covered, write the day, type, category and amount of each row to a temporary file, and add them up with a script.
+If the allowance is used up, do not wait or suggest an upgrade, and do not give up on the number as the rules say for the phone: a script can add up here. Page through `notion.expenses_view` in view mode until the dates are covered, write the day, type, category and amount of each row to a temporary file, and add them up with a script.
 
 ## Privacy
 
