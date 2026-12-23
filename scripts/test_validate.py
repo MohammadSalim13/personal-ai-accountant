@@ -154,6 +154,11 @@ class ValidateTest(unittest.TestCase):
             with self.subTest([(row["Amount"], row["Note"]) for row in rows]):
                 self.assertTrue(create(*rows)[0])
 
+    def test_a_bill_someone_else_paid_is_no_split(self):
+        self.assertIn("someone else paid", create({**GOOD, "Amount": 300, "Note": "Split 900"})[0][0])
+        owed = {**GOOD, "Type": "Income", "Category": LINK["Lent or borrowed"], "Person": ALI, "Note": "Ali paid"}
+        self.assertEqual(create({**GOOD, "Note": "Ali paid"}, owed), ([], []))
+
     def test_equal_shares_of_two_friends_are_not_a_repeat(self):
         share = {**GOOD, "Item": "Pizza", "Amount": 10, "Category": LINK["Lent or borrowed"], "Note": "Split 30"}
         self.assertEqual(create({**share, "Category": LINK["Eating out"]}, {**share, "Person": ALI}, {**share, "Person": SARA}), ([], []))

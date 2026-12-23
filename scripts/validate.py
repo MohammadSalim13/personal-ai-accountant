@@ -131,7 +131,7 @@ def check_splits(rows, config):
         # Without the user's own share here, the other rows can be saved already, so less is fine.
         if not all(is_loan(part, config) for part in parts):
             total = round(sum(part["Amount"] for part in parts), 2)
-            errors.append(f"The rows of the split of {bill} add up to {total:,}. Save all its rows in one call")
+            errors.append(f"The rows of the split of {bill} add up to {total:,}. Save all its rows in one call. If someone else paid the bill, leave \"Split\" out of Note")
     return errors
 
 
