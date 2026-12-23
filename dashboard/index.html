@@ -104,6 +104,7 @@ td small{display:block;color:var(--soft);font-size:13px}
   <dl id="figures"></dl>
   <ul id="wallets" class="wallets" aria-label="In your wallets today" hidden></ul>
   <p id="aside" class="soft" style="margin-top:16px" hidden></p>
+  <p id="sales" class="soft" style="margin-top:16px" hidden></p>
 </header>
 
 <main id="main" hidden>
@@ -510,6 +511,10 @@ function show() {
     .map(([k, v, more = '']) => el('div', {}, el('dt', {textContent: k}), el('dd', {textContent: more + full(v)}))));
   $('aside').textContent = blank ? '' : asideText(groups(list, 'aside'), about(list, 'aside'));
   $('aside').hidden = !$('aside').textContent;
+  const sales = largest(groups(list, 'income', 'tag'));
+  $('sales').hidden = blank || sales.length < 2; // one tag alone says no more than "Money in"
+  if (sales.length > 4) sales.splice(3, Infinity, ['other tags', cents(sales.slice(3).reduce((t, [, v]) => t + v, 0))]);
+  $('sales').textContent = `Money in by tag: ${about(list, 'income')}${sales.map(([name, v]) => `${name} ${tidy(v)}`).join(', ')}`;
 
   drawCharts();
 
