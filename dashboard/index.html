@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <title>My money</title>
-<meta name="claude:search" content="A personal finance dashboard. It reads an expense log from the viewer's own Notion each time it opens, and shows one month at a time: money spent, income, what is left, the pace against the month before, spending by day and by category with budgets, the current week, six months side by side, and a searchable list of entries. Months follow the Persian or the Gregorian calendar. Dark blue with a light blue band. Also known as an expense tracker, spending report or budget dashboard.">
+<meta name="claude:search" content="A personal finance dashboard. It reads an expense log from the viewer's own Notion each time it opens, and shows one month at a time: money spent, income, what is left, spending by category with budgets, the pace against the month before, spending by day, the current week, six months side by side, and a searchable list of entries. Months follow the Persian or the Gregorian calendar. Dark blue with a light blue band. Also known as an expense tracker, spending report or budget dashboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap">
 <script id="config" type="application/json">{"connector":"Notion","expenses_view":"","categories_view":"","settings_view":""}</script>
@@ -69,6 +69,7 @@ td small{display:block;color:var(--soft);font-size:13px}
 .note{border:1px solid var(--pink);border-radius:8px;padding:12px 16px;margin-bottom:24px}
 [hidden]{display:none!important}
 @media(max-width:600px){.cat{grid-template-columns:minmax(0,1fr) auto}.cat .track{grid-row:2;grid-column:1/-1}nav .switch{margin:0}nav>.soft{margin:0;width:100%}.week{font-size:13px;gap:4px}.wide{display:none}}
+@media(min-width:601px){.narrow{display:none!important}}
 </style></head><body>
 
 <header>
@@ -87,17 +88,17 @@ td small{display:block;color:var(--soft);font-size:13px}
 </header>
 
 <main id="main" hidden>
-  <section id="charts" style="padding-top:0">
+  <section id="where">
+    <h2 id="whereTitle"></h2>
+    <p class="soft" id="whereLead"></p>
+    <div id="cats" style="margin-top:12px"></div>
+  </section>
+  <section id="charts">
     <h2>Spending through the month</h2>
     <p id="read" class="read" aria-live="polite"></p>
     <svg id="pace" tabindex="0" role="img" height="260"></svg>
     <h2 style="margin-top:24px">Each day</h2>
     <svg id="days" height="150" role="img" aria-label="Spending for each day of the month"></svg>
-  </section>
-  <section id="where">
-    <h2 id="whereTitle"></h2>
-    <p class="soft" id="whereLead"></p>
-    <div id="cats" style="margin-top:12px"></div>
   </section>
   <section>
     <h2 id="weekTitle"></h2>
@@ -324,9 +325,9 @@ function sample() {
     const day = shift(today, -i), date = parts(day, 'Gregorian').day;
     const add = (item, category, amount, type = 'Expense') => entries.push(entry({item, category, amount, type, day, last: day, paid: 'Card', note: ''}, {skip: category === 'Cash withdrawal'}));
     usual.forEach(([item, category, base, every], k) => { if ((i + k) % every === 0) add(item, category, Math.round(base * (0.7 + (i * 5 + k * 3) % 7 / 10))); });
-    if (i % 30 === 0) add('Sara paid her share of dinner', 'Eating out', 11, 'Refund');
-    if (i % 30 === 1) add('Cash machine', 'Cash withdrawal', 100);
-    if (i % 30 === 3) entries.push(entry({item: 'Snacks', category: 'Eating out', amount: 40, type: 'Expense', day, last: shift(day, 2), rough: true, paid: '', note: '“maybe 40 on snacks since then”'}));
+    if (i === 0) add('Sara paid her share of dinner', 'Eating out', 11, 'Refund');
+    if (i === 1) add('Cash machine', 'Cash withdrawal', 100);
+    if (i === 3) entries.push(entry({item: 'Snacks', category: 'Eating out', amount: 40, type: 'Expense', day, last: shift(day, 2), rough: true, paid: '', note: '“maybe 40 on snacks since then”'}));
     for (const [on, item, category, amount, type] of monthly) if (on === date) add(item, category, amount, type);
   }
 }
@@ -401,7 +402,14 @@ function show() {
   $('month').replaceChildren(`${month.name} ${month.year}`, el('small', {textContent: `${dayText(month.start, other())} to ${dayText(shift(month.end, -1), other())}`}));
   $('prev').disabled = !before;
   $('next').disabled = current;
-  $('main').hidden = false;
+  $('main').hidden = book?.done && !entries.length;
+  if ($('main').hidden) {
+    $('title').textContent = 'No entries yet';
+    $('lead').textContent = `Say to Claude, for example: “${/toman|rial/i.test(settings.currency) ? 'Taxi 120, lunch 250' : 'Taxi 12, lunch 20'}.” It shows up here the next time you open this page.`;
+    $('prev').disabled = true;
+    $('figures').replaceChildren();
+    return;
+  }
   // Nothing to add up is not the same as zero, so such a month has no figures, bars or charts.
   const unread = month.start < readFrom, blank = unread || !list.length;
   $('charts').hidden = $('where').hidden = $('list').hidden = blank;
@@ -409,7 +417,7 @@ function show() {
   $('lead').textContent = unread ? `Only part of ${month.name} has been read from Notion, so there is no total.`
     : blank ? missing(now)
     : past ? compare(now, past, 'spent') : `${missing(now)} This is the oldest month shown, so there is no comparison.`.trim();
-  $('figures').replaceChildren(...(blank ? [] : [['Spent', out, about(list, 'spent')], ['Money in', income, about(list, 'income')], ['Left over', cents(income - out), about(list, 'spent') || about(list, 'income')], ['Average a day', Math.round(out / lastDay)], ['Entries', list.length]])
+  $('figures').replaceChildren(...(blank ? [] : [['Spent', out, about(list, 'spent')], ['Money in', income, about(list, 'income')], ['Left over', cents(income - out), about(list, 'spent') || about(list, 'income')], ['Entries', list.length]])
     .map(([k, v, more = '']) => el('div', {}, el('dt', {textContent: k}), el('dd', {textContent: more + full(v)}))));
   $('aside').textContent = blank ? '' : asideText(byCategory(list, 'aside'), about(list, 'aside'));
   $('aside').hidden = !$('aside').textContent;
@@ -418,9 +426,10 @@ function show() {
 
   const cats = [...byCategory(list, 'spent')].sort((a, b) => b[1] - a[1]), old = byCategory(pastSpent, 'spent');
   // Shares are of what was spent, so a category where more came back than went out does not push the others over 100%.
-  const spending = cats.reduce((t, [, v]) => t + Math.max(0, v), 0);
+  const first = cats.filter(([, v]) => v > 0).slice(0, 3), spending = cats.reduce((t, [, v]) => t + Math.max(0, v), 0);
   const top = Math.max(1, ...cats.map(([name, v]) => Math.max(v, limits.get(name) || 0)));
-  $('whereTitle').textContent = spending ? `${cats[0][0]} took the most: ${Math.round(cats[0][1] / spending * 100)}% of spending` : 'No spending to break down';
+  $('whereTitle').textContent = !spending ? 'No spending to break down'
+    : `${new Intl.ListFormat('en-GB').format(first.map(([name]) => name))} took ${first.length === cats.length ? 'all of it' : `${about(list, 'spent')}${Math.round(first.reduce((t, [, v]) => t + v, 0) / spending * 100)}% of spending`}`;
   $('whereLead').textContent = !cats.length ? '' : (limits.size ? 'The red line marks a category’s monthly limit.' : 'Tell Claude a monthly limit for a category to see it here.') + (isRough(list, 'spent') ? ' ' + DASHED : '');
   $('cats').replaceChildren(...cats.map(([name, v]) => {
     const limit = limits.get(name), was = old.get(name) || 0, more = about(list.filter(e => e.category === name), 'spent');
@@ -480,7 +489,7 @@ function showRows() {
   const shown = showAll ? list : list.slice(0, 15);
   $('amountHead').textContent = `Amount, ${settings.currency}`;
   $('rows').replaceChildren(...shown.map(e => el('tr', {},
-    el('td', {dir: 'auto'}, e.item, ...(e.note ? [el('small', {textContent: e.note})] : [])),
+    el('td', {dir: 'auto'}, e.item, el('small', {className: 'narrow', textContent: e.category}), ...(e.note ? [el('small', {textContent: e.note})] : [])),
     el('td', {className: 'wide', textContent: e.category}),
     el('td', {}, daysText(e.day, e.last), el('small', {textContent: daysText(e.day, e.last, other())})),
     el('td', {className: 'num'}, (e.rough ? 'about ' : '') + (e.income < 0 ? '−' : e.type === 'Expense' ? '' : '+') + full(e.amount), ...(e.tag ? [el('small', {textContent: e.tag})] : [])))));
