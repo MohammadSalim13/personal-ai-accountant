@@ -15,7 +15,7 @@ In "Lent or borrowed", Expense raises what the Person owes, Income lowers it. Be
 - "Sara gave 200": Income there if Sara owes, else a Refund.
 - Wage advance: a loan. On payday, a wage Expense for that part, plus Income there.
 
-After any change, add up their rows in the "Loans" view: "Sara still owes you 110,000", "Karimi owes nothing now".
+After any change, add up all their rows in the "Loans" view, on every page of it: "Sara still owes you 110,000", "Karimi owes nothing now".
 
 ---
 
