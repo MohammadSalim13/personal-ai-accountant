@@ -159,6 +159,21 @@ class ValidateTest(unittest.TestCase):
         owed = {**GOOD, "Type": "Income", "Category": LINK["Lent or borrowed"], "Person": ALI, "Note": "Ali paid"}
         self.assertEqual(create({**GOOD, "Note": "Ali paid"}, owed), ([], []))
 
+    def test_a_forgiven_share_equals_the_own_share(self):
+        own = {**GOOD, "Item": "Hotel", "Amount": 100, "Category": LINK["Travel"]}
+        forgiven = {**own, "Item": "Sara, hotel, forgiven"}
+        loan = {**forgiven, "Type": "Income", "Category": LINK["Lent or borrowed"], "Person": SARA}
+        self.assertEqual(create(forgiven, loan), ([], []))
+        self.assertEqual(create({**own, "Wallet": CARD, "Tag": ME}, {**forgiven, "Tag": ME}, {**loan, "Tag": ME}), ([], []))
+        self.assertEqual(create({**forgiven, "Item": "Ali, hotel, forgiven"}, forgiven, {**loan, "Person": ALI}, loan), ([], []))
+        self.assertEqual(create({**forgiven, "Category": LINK["Other"]}, loan), ([], []))
+
+    def test_rows_from_before_a_count_have_no_wallet(self):
+        rough = {**GOOD, "Item": "Food", "Amount": 300, "Rough": "__YES__", "date:Date:start": "2026-03-11", "date:Date:end": "2026-03-15"}
+        for row in [rough, {**rough, "Wallet": "[]"}, {**rough, "Wallet": CARD}, {**GOOD, "date:Date:start": "2026-03-10"}]:
+            with self.subTest(row):
+                self.assertEqual(create(row), ([], []))
+
     def test_equal_shares_of_two_friends_are_not_a_repeat(self):
         share = {**GOOD, "Item": "Pizza", "Amount": 10, "Category": LINK["Lent or borrowed"], "Note": "Split 30"}
         self.assertEqual(create({**share, "Category": LINK["Eating out"]}, {**share, "Person": ALI}, {**share, "Person": SARA}), ([], []))
