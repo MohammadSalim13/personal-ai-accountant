@@ -15,6 +15,7 @@ On the computer, not for the Notion page:
 - `Wallet` is a list with one `url` from `wallets` in the config. The Start amounts and days are in `notion.wallets_view`. Leave `Paid with` out.
 - Balances come from the "Wallet balances" query in `.claude/skills/monthly-report/more-queries.md`.
 - To check whether a wallet is below zero, run that query once, after all rows of the message are saved.
+- Save the two rows of a move in one call, also above `ask_above`. One "no" must hold back both.
 - If you need the newest move of a wallet, look in `notion.expenses_view`. If you do not find one there, use one SQL query on `Category` and `Wallet`.
 - For a new count, run that query once with the real start and once with a start of 0 from today. The new Start amount is what the user counted minus the second result. "Unexplained" is what the user counted minus the first: below 0 an Expense, above 0 an Income. When a purchase from before the count comes off that row, change its `Amount`. If it would pass 0, `Type` changes too. One that also comes off a rough row does not come off this one: the rough row has already counted for it.
 - A difference below `smallest_amount` is not saved, only said. If less than that would be left of the row, ask if you may delete it.
