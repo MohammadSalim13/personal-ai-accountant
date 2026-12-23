@@ -36,7 +36,7 @@ Run `python3 scripts/periods.py` for the start and end of each month in the user
    ORDER BY 1, 2, 4 DESC
    ```
 
-   `category` comes back as a link. Replace it with the name from the config. A kind that is not in the result is 0. For "not counted", use the category rows and not `ALL`: one category must not hide another.
+   `category` comes back as a link. Replace it with the name from the config. A kind that is not in the result is 0. For "not counted", use the category rows and not `ALL`: one category must not hide another. Leave out a category that comes to 0, such as "Between wallets".
 
    If the month is not over, run it again for the month before, up to its `same_days_end`, and compare with that.
 

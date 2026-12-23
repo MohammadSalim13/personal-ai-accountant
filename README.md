@@ -70,7 +70,7 @@ On the computer you need [Claude Code](https://claude.com/claude-code), Python 3
 
 Setup writes the rules on your Notion page and ends with a short text. In the Claude app, make a project called "Money", paste the text into its instructions, and log in that project. This is needed once.
 
-No script checks entries on the phone. Claude goes through the list on your Notion page instead, and can miss something. Say "check this month" now and then, on the phone or the computer.
+No script checks entries on the phone. Claude goes through the list on your Notion page instead, and can miss something. Say "check this month" now and then, on the phone or the computer. Splitting a bill, wallets and tags work there too, but the first wallet and the first tag are added on the computer.
 
 ### A second book, such as a shop
 
