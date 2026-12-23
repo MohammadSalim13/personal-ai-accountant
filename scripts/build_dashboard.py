@@ -14,7 +14,7 @@ for key, value in settings.items():
         raise SystemExit(f"notion.{key} is empty in config.local.json. Run the setup skill first.")
 page = (ROOT / "dashboard/index.html").read_text(encoding="utf-8")
 # Parts that a book may not use. Without a link the page never asks Notion for them.
-settings.update({key: notion[key] for key in ("people_view", "loans_view") if notion.get(key)})
+settings.update({key: notion[key] for key in ("people_view", "loans_view", "wallets_view") if notion.get(key)})
 if book:  # a second book, such as a shop, carries its name so the two are not mixed up
     settings["book"] = book
     page = page.replace("<title>My money</title>", f"<title>{html.escape(book)}</title>", 1)
