@@ -7,6 +7,7 @@ Tell Claude what you spent. It keeps a clean record in your own Notion, answers 
 - **Persian and Gregorian calendars:** choose which one your months follow. Dates show in both.
 - **Clean data:** on your computer, a script checks every entry before it is saved. A wrong category, a missing amount or a future date is stopped. An unusually large amount needs your OK.
 - **True totals:** a refund lowers what you spent, and cash you take out or lend is not counted as spending. When days are missing, Claude and the dashboard say so.
+- **Shared bills and debts:** say who had what. Only your share counts as spending. Your friends' shares wait in a list of who owes whom until they pay you back.
 - **Rough amounts:** say "I spent about 200 this week, mostly on food". Claude saves what is still missing from that total and marks it as rough.
 - **Ask anything:** "How much did I spend on eating out since October?"
 - **Monthly report:** what changed, what stands out, and suggestions based on your own numbers.
@@ -44,6 +45,10 @@ On the computer you need [Claude Code](https://claude.com/claude-code), Python 3
 | "Lunch 14, paid by card" | Saves the entry |
 | "Change the last taxi to 15" | Fixes it |
 | "Sara paid me back 11 for dinner" | Finds the dinner and saves a refund, so you spent less on eating out |
+| "Paid 92 by card. Ali's sandwich 25, Sara's 28, mine 30, and a soda for 9 we shared" | Saves 33 as your spending. Ali owes you 28 and Sara 31 |
+| "Paid 90 for me, Ali and Sara" | Shares it equally |
+| "Sara gave me 20", "forget the rest" | Lowers what Sara owes, or counts the rest as your spending |
+| "How much does Ali owe me?" | Tells you, from every loan and payment you saved |
 | "I took 100 out in cash", "I lent Ali 50" | Saves it without counting it as spending |
 | "I spent about 200 this week, mostly on food" | Saves what is still missing from that total, as a rough amount |
 | A photo of a receipt and "add this" | Saves the total, with the shop and date |
@@ -80,6 +85,7 @@ For an accountant, share only the shop's Notion page. Notion can also export the
 |---|---|
 | `CLAUDE.md`, `RULES.md`, `rules/` | How the accountant behaves |
 | `scripts/validate.py` | Checks each entry before it reaches Notion |
+| `scripts/split.py` | Shares a bill so that the parts always add up |
 | `scripts/periods.py` | Works out weeks and months in both calendars |
 | `.claude/skills/` | Setup, preferences, report, data check and dashboard |
 | `dashboard/index.html` | The dashboard template |
