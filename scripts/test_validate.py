@@ -84,6 +84,7 @@ class ValidateTest(unittest.TestCase):
     def test_repeated_row_needs_a_note(self):
         self.assertTrue(create(GOOD, GOOD)[0])
         self.assertFalse(create({**GOOD, "Note": "1 of 2"}, {**GOOD, "Note": "2 of 2"})[0])
+        self.assertFalse(create(GOOD, {**GOOD, "Type": "Refund"})[0])  # bought and returned on one day
 
     def test_every_way_to_name_the_database_is_checked(self):
         bad = {**GOOD, "Amount": -1}

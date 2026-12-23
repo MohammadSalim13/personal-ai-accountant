@@ -33,8 +33,8 @@ Bring the config up to date first, as the `preferences` skill describes. Replace
 2. Possible duplicates. Parameters: the start and end of the period. Equal purchases that were saved together say "1 of 3" in Note, so three copies of those are right and a fourth is not.
 
    ```sql
-   SELECT lower(trim("Item")) AS item, "Amount", substr("date:Date:start",1,10) AS day, COUNT(*) AS copies
-   FROM "SOURCE" WHERE "date:Date:start" >= ? AND "date:Date:start" < ? GROUP BY 1,2,3
+   SELECT lower(trim("Item")) AS item, "Type", "Amount", substr("date:Date:start",1,10) AS day, COUNT(*) AS copies
+   FROM "SOURCE" WHERE "date:Date:start" >= ? AND "date:Date:start" < ? GROUP BY 1,2,3,4
    HAVING COUNT(*) > MAX(CASE WHEN "Note" GLOB '[0-9]* of [0-9]*' THEN CAST(substr("Note", instr("Note",' of ') + 4) AS INTEGER) ELSE 1 END) LIMIT 50
    ```
 

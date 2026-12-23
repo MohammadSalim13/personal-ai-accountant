@@ -74,7 +74,7 @@ Read every row of the month and look for:
 - an amount that is too small, or ten times above or below usual for that item
 - a future date, or several days without Rough
 - an Expense in an "Income only" category
-- the same Item, Amount and Date more often than Note says ("1 of 3" allows three)
+- the same Item, Type, Amount and Date more often than Note says ("1 of 3" allows three)
 - gaps
 
 Show a short list with a fix for each, and ask which ones to fix. Change or delete only what the user agrees to. If nothing is wrong, say so in one line.

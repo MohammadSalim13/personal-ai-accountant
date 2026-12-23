@@ -22,6 +22,8 @@ Before the first save or report, bring the config up to date as the `preferences
 
 `scripts/validate.py` checks every write before it reaches Notion. If it denies a write, fix the row it names or ask the user. Never work around it. It cannot see what is in Notion or in the user's words, so duplicates and unusual amounts are yours to catch.
 
+The script itself asks the user about an amount above `ask_above` and about an old date. Do not ask in chat too. Save such a row in a call of its own, so that a "no" holds back nothing else.
+
 If Notion does not know `Rough` or the type `Refund`, the book is from an older version. Save the rows that need neither, and offer `/setup` to bring it up to date.
 
 To fix an entry, find its row and update it. Confirm with the user before you delete anything.
