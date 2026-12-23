@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <title>Personal AI accountant</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Tell Claude what you spent. It keeps a clean record in your own Notion, writes a monthly report and shows a dashboard. Free, with the code on GitHub.">
+<meta name="description" content="Tell Claude what you spent. It keeps a clean record in your own Notion, writes a monthly report and shows a dashboard. The project is free, with the code on GitHub.">
 <meta property="og:title" content="Personal AI accountant">
 <meta property="og:description" content="Tell Claude what you spent. It keeps a clean record in your own Notion.">
 <meta property="og:image" content="https://mohammadsalim13.github.io/personal-ai-accountant/og.png">
@@ -100,7 +100,7 @@ footer{padding:28px var(--edge) 40px;color:var(--soft);font-size:16px;display:fl
 <main>
 <section class="hero">
   <h1>Say what you spent. Your books keep themselves.</h1>
-  <p>Talk or type to Claude. It sorts each purchase, checks it, and saves it in your own Notion. Free, with the code on GitHub.</p>
+  <p>Talk or type to Claude. It sorts each purchase, checks it, and saves it in your own Notion. This project is free. Claude and Notion have <a href="#start">their own plans</a>.</p>
   <div class="go"><a href="#start">Set it up</a><a href="demo/#demo">Try the dashboard with sample data</a></div>
 </section>
 
@@ -127,11 +127,11 @@ footer{padding:28px var(--edge) 40px;color:var(--soft);font-size:16px;display:fl
 <section class="dash">
   <div>
     <h2>Open it and see the month</h2>
-    <p>The dashboard reads your Notion each time you open it. It shows your pace against last month, where the money went, your limits, and this week day by day.</p>
+    <p>The dashboard reads your Notion each time you open it. It shows where the money went, your limits, your pace against last month, and this week day by day. When days are missing, it says so.</p>
     <p>Months can follow the Gregorian or the Persian calendar. Switch with one tap.</p>
     <a href="demo/#demo">Open the sample dashboard</a>
   </div>
-  <a href="demo/#demo"><img src="dashboard.webp" width="1200" height="900" loading="lazy" alt="The dashboard with sample data: the total spent this month, a line of spending compared with the month before, and a bar for each day."></a>
+  <a href="demo/#demo"><img src="dashboard.webp" width="1200" height="900" loading="lazy" alt="The dashboard with sample data: the total spent this month, what came in and what is left, and a bar for each category with its limit."></a>
 </section>
 
 <section class="words">
@@ -139,6 +139,8 @@ footer{padding:28px var(--edge) 40px;color:var(--soft);font-size:16px;display:fl
   <dl>
     <dt>“Change the last taxi to 15.”</dt><dd>Finds the entry and fixes it.</dd>
     <dt>“Add this,” with a photo of a receipt</dt><dd>Saves the total, the shop and the date.</dd>
+    <dt>“Sara paid me back 11 for dinner.”</dt><dd>Lowers what you spent. It does not count as income.</dd>
+    <dt>“I spent about 200 this week, mostly on food.”</dt><dd>Saves a rough amount and marks it as rough.</dd>
     <dt>“Limit eating out to 300 a month.”</dt><dd>Sets a limit, and the dashboard shows how much is left.</dd>
     <dt>“Rename Fun to Entertainment.”</dt><dd>Renames the category on every entry you ever saved.</dd>
     <dt>“How much did I spend on eating out since October?”</dt><dd>Answers from your real entries.</dd>
@@ -148,7 +150,8 @@ footer{padding:28px var(--edge) 40px;color:var(--soft);font-size:16px;display:fl
 
 <section class="start" id="start">
   <h2>Set it up</h2>
-  <p>You need <a href="https://claude.com/claude-code">Claude Code</a>, Python 3.9 or later, and a Notion account.</p>
+  <p>You need a computer once, for the setup. After that you can log from your phone too.</p>
+  <p>On the computer you need <a href="https://claude.com/claude-code">Claude Code</a>, Python 3.9 or later, and a Notion account. This project is free, but Claude and Notion have their own plans: see <a href="https://claude.com/pricing">Claude’s</a> and <a href="https://www.notion.com/pricing">Notion’s</a>.</p>
   <ol>
     <li>In claude.ai, open Settings, then Connectors, and connect Notion.</li>
     <li>Get the project and start Claude Code in it.
@@ -156,6 +159,7 @@ footer{padding:28px var(--edge) 40px;color:var(--soft);font-size:16px;display:fl
 cd personal-ai-accountant
 claude</pre><button id="copy">Copy commands</button></div></li>
     <li>Type <code>/setup</code>. Claude asks for your currency, calendar and categories, then creates the tables in your Notion.</li>
+    <li>For your phone, setup ends with a short text. Paste it once into a project in the Claude app, and log there.</li>
   </ol>
 </section>
 
