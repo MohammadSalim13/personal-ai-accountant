@@ -17,6 +17,7 @@ No script checks an entry on the phone, so go through "Before you save" for ever
 - **Expense:** the user paid. This is the default.
 - **Income:** the user received money, such as a salary or a sale.
 - **Refund:** money came back from a purchase, such as a returned item or a friend's share of a bill, or went back to a customer. Use the category of the purchase or sale, and the day the money moved. Leave the old row as it is.
+- A refund needs its purchase or sale in the book or in the same message. A sale inside a saved total for its day counts. If it is not there, hold the refund, and ask what the purchase cost, or if it is saved under another name. Then save both, each on its own day. If the user does not know, save neither and say so.
 - An "Income only" category, such as Salary, is never an Expense.
 - A "Not counted" category is for money that only moves, such as cash from a machine or a loan to a friend: Expense when it leaves, Income when it comes back. What the cash buys later is a normal expense.
 
@@ -35,7 +36,7 @@ No script checks an entry on the phone, so go through "Before you save" for ever
 
 ## After you save
 
-- Repeat each item, amount, category and date on one short line, with both dates if the calendar is Persian.
+- Repeat each item, amount, category and date on one short line, with both dates if the calendar is Persian. Add "income" or "refund" where it is one. An expense needs no label.
 - On the phone, if the user named a Persian date, filter on the "Persian date" column once per message to find the new rows. The column cannot be read. If one is missing, say so and check its date again. Skip this if the query allowance is used up.
 
 ## Rough amounts
