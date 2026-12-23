@@ -27,9 +27,10 @@ nav small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 .switch button:first-child{border-radius:8px 0 0 8px}.switch button:last-child{border-radius:0 8px 8px 0;border-inline-start:0}
 .switch [aria-pressed=true]{background:var(--sky);color:var(--sea);font-weight:600}
 nav>.soft{margin-inline-start:auto;font-size:14px}
-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin:28px 0 0}
+dl{display:flex;flex-wrap:wrap;gap:20px clamp(28px,6vw,72px);margin:28px 0 0}
+dl:empty{display:none}
 dt{color:var(--soft);font-size:14px}
-dd{margin:0;font-size:28px;font-weight:300;line-height:1.2}
+dd{margin:0;font-size:28px;font-weight:300;line-height:1.2;font-variant-numeric:tabular-nums}
 svg{display:block;width:100%;touch-action:pan-y}
 svg text{fill:var(--soft);font-size:13px}
 .read{min-height:3em;color:var(--soft);font-size:15px}
@@ -48,7 +49,7 @@ svg text{fill:var(--soft);font-size:13px}
 .week span{border-top:1px solid var(--past);padding-top:4px;color:var(--soft)}
 .week .now{color:var(--ink);font-weight:600}
 .months{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin-top:16px}
-.months div{font-size:14px}
+.months div{font-size:14px}.months small{display:block;font-size:13px;color:var(--soft)}
 .months i{display:block;height:12px;border-radius:0 4px 4px 0;min-width:1px;margin-top:6px}
 .months .in{background:#fff}.months .out{background:var(--sky)}
 #list{background:var(--deep)}
@@ -74,6 +75,7 @@ td small{display:block;color:var(--soft);font-size:13px}
     <span id="fresh" class="soft"></span>
   </nav>
   <p id="note" class="note" role="status" hidden></p>
+  <button id="older" hidden style="margin:-8px 0 24px">Read older months</button>
   <h1 id="title">Reading your Notion…</h1>
   <p id="lead" class="soft">This takes a few seconds. If Claude asks for permission to use Notion, allow it.</p>
   <button id="retry" hidden style="margin-top:20px">Try again</button>
@@ -81,7 +83,7 @@ td small{display:block;color:var(--soft);font-size:13px}
 </header>
 
 <main id="main" hidden>
-  <section style="padding-top:0">
+  <section id="charts" style="padding-top:0">
     <h2>Spending through the month</h2>
     <p id="read" class="read" aria-live="polite"></p>
     <svg id="pace" tabindex="0" role="img" height="260"></svg>
@@ -117,6 +119,8 @@ const MONTHS = 6, PAGE_CAP = 40, DAY = 864e5;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 let settings = {}, calendar = 'Gregorian', today = '', months = [], at = 0;
 let entries = [], names = new Map(), limits = new Map(), showAll = false;
+// What is known: every entry from readFrom on has been read, and firstDay is set once the whole book has been.
+let book, readFrom, firstDay, empty;
 
 // Dates stay 'YYYY-MM-DD' text and are only ever read as UTC, so no time zone can move an entry to another day.
 const time = day => Date.parse(day + 'T00:00:00Z');
@@ -144,14 +148,52 @@ function useSettings(row = {}) {
 }
 
 const short = n => new Intl.NumberFormat('en', Math.abs(n) >= 10000 ? {notation: 'compact', maximumFractionDigits: 1} : {maximumFractionDigits: 0}).format(n);
-const full = n => new Intl.NumberFormat('en', {maximumFractionDigits: 2}).format(n);
+const full = n => new Intl.NumberFormat('en', {minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2}).format(n);
 // The smallest round number that covers v and halves to a round number too.
 const roundUp = v => { const unit = 10 ** Math.floor(Math.log10(v || 1)); return unit * [1, 2, 3, 4, 5, 6, 8, 10].find(n => n * unit >= v); };
-const sum = list => list.reduce((t, e) => t + e.amount, 0);
+const cents = n => Math.round(n * 100) / 100;
+const sum = list => cents(list.reduce((t, e) => t + e.amount, 0));
 const within = (start, end, type) => entries.filter(e => e.day >= start && e.day < end && (!type || e.type === type));
-// The first `days` days of a month, or all of it.
-const inMonth = (m, type, days = m.days) => within(m.start, shift(m.start, Math.min(days, m.days)), type);
-const byCategory = list => list.reduce((map, e) => map.set(e.category, (map.get(e.category) || 0) + e.amount), new Map());
+const inMonth = (m, type) => within(m.start, m.end, type);
+// The first `days` days of a month.
+const firstDays = (m, days) => ({name: m.name, start: m.start, end: shift(m.start, Math.min(days, m.days))});
+const byCategory = list => list.reduce((map, e) => map.set(e.category, cents((map.get(e.category) || 0) + e.amount)), new Map());
+
+// Three or more full days in a row without entries. Today counts only once it is over. scripts/periods.py has the same rule.
+function findEmpty() {
+  const list = [], add = (from, to) => { if (from < to && gap(from, to) >= 3) list.push({start: from, end: to, days: gap(from, to)}); };
+  let from = firstDay || readFrom;
+  for (const {day} of [...entries].reverse()) if (day >= from && day < today) { add(from, day); from = shift(day, 1); }
+  add(from, today);
+  return list;
+}
+const emptyIn = p => empty.filter(g => g.start < p.end && g.end > p.start);
+const startsLate = p => firstDay && gap(p.start, firstDay) >= 3;
+const firstText = () => `Your first entry is on ${dayText(firstDay)}.`;
+
+// Says what is missing from a period, or nothing. A period with something missing is never compared.
+function missing(p) {
+  if (p.start < readFrom) return 'Not fully read.';
+  const gaps = emptyIn(p), total = gaps.reduce((t, g) => t + g.days, 0), says = startsLate(p) ? [firstText()] : [];
+  if (gaps.length) {
+    const inside = gaps.reduce((t, g) => t + gap(g.start > p.start ? g.start : p.start, g.end < p.end ? g.end : p.end), 0);
+    says.push(`No entries for ${total} days, the real total may be higher.`,
+      `Missing: ${gaps.map(g => `${dayText(g.start)} to ${dayText(shift(g.end, -1))}`).join(', ')}${inside < total ? `, ${inside} of them ${p.name}` : ''}.`);
+  }
+  return says.join(' ');
+}
+
+// Both must have nothing missing, or the percentage would compare what was written down, not what was spent.
+function compare(now, past, amount, before) {
+  const lacks = missing(now);
+  if (lacks) return lacks;
+  if (past.start < readFrom) return `${past.name} is not fully read, so there is no comparison.`;
+  if (startsLate(past)) return firstText();
+  if (missing(past)) return `Entries are missing in ${past.name}, so there is no comparison.`;
+  if (!(before > 0)) return `Nothing was spent in ${past.name}, so there is no comparison.`;
+  const change = Math.round((amount / before - 1) * 100);
+  return change ? `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} than ${past.name}.` : `About the same as ${past.name}.`;
+}
 
 // Notion values are other people's text: they only ever go in as text nodes.
 const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -183,41 +225,64 @@ async function query(mcp, data) {
   return answer;
 }
 
-async function readExpenses(mcp) {
-  const rows = [], first = [monthsIn('Persian')[0].start, monthsIn('Gregorian')[0].start].sort()[0];
-  let cursor;
-  for (let page = 0; page < PAGE_CAP; page++) {
-    const answer = await query(mcp, {
-      mode: 'view', view_url: cfg.expenses_view, page_size: 100,
-      filter_properties: ['Item', 'Amount', 'Type', 'Category', 'Date', 'Paid with', 'Note'],
-      ...(cursor && {start_cursor: cursor}),
-    });
-    rows.push(...answer.results);
-    $('lead').textContent = `${rows.length} entries read so far.`;
-    // The view is sorted newest first, so the first page that reaches back far enough is the last one needed.
-    const reached = answer.results.some(r => r['date:Date:start'] && r['date:Date:start'] < first);
-    cursor = answer.next_cursor;
-    if (reached || !answer.has_more || !cursor) return {rows, cut: !reached && answer.has_more};
+const readPage = () => query(book.mcp, {
+  mode: 'view', view_url: cfg.expenses_view, page_size: 100,
+  filter_properties: ['Item', 'Amount', 'Type', 'Category', 'Date', 'Paid with', 'Note'],
+  ...(book.cursor && {start_cursor: book.cursor}),
+});
+
+// The view is sorted newest first, so a month is complete once a day before it turns up. Each month shows as soon as it is.
+async function readMonths(answer) {
+  const first = [monthsIn('Persian')[0].start, monthsIn('Gregorian')[0].start].sort()[0], ready = () => months.filter(m => m.start >= readFrom).length;
+  let trouble = '';
+  $('older').disabled = true;
+  try {
+    for (let page = 0; page < PAGE_CAP && !book.done; page++, answer = null) {
+      answer ||= await readPage();
+      const before = ready();
+      for (const row of answer.results) useRow(row);
+      book.cursor = answer.next_cursor;
+      const all = !answer.has_more || !book.cursor;
+      // Other entries of the oldest day can still be on the next page. If the view has lost its order, only the end is safe.
+      if (all) readFrom = '';
+      else if (book.sorted && book.oldest < '9') readFrom = shift(book.oldest, 1);
+      else readFrom = '9';
+      book.done = all || readFrom <= first;
+      if (all && entries.length) firstDay = entries.reduce((d, e) => e.day < d ? e.day : d, '9');
+      if (ready() > before || (ready() && !page)) { $('fresh').textContent = 'Reading older months…'; show(); }
+      else if (!ready()) $('lead').textContent = `${book.count} entries read so far.`;
+    }
+  } catch (e) {
+    if (!book.count) throw e;
+    console.error(e);
+    trouble = `Older entries could not be read. ${HELP[e.code] || ''}`.trim();
   }
-  return {rows, cut: true};
+  const notes = [];
+  if (book.broken) notes.push(`${book.broken} ${book.broken === 1 ? 'entry is' : 'entries are'} left out because the date, amount or type is missing. Ask Claude to check your data.`);
+  if (!book.done) notes.push(trouble || `${full(book.count)} entries read, and there are more. Months marked “Not fully read” need older ones.`);
+  $('older').hidden = book.done;
+  $('older').disabled = false;
+  $('fresh').textContent = 'Read from Notion at ' + new Date().toLocaleTimeString('en', {hour: '2-digit', minute: '2-digit', hour12: false});
+  tell(notes);
+  show();
 }
 
 const idOf = link => String(link || '').replaceAll('-', '').match(/[0-9a-f]{32}/i)?.[0].toLowerCase();
 
-function useRows(rows) {
-  const good = [];
-  let broken = 0;
-  for (const r of rows) {
-    const day = (r['date:Date:start'] || '').slice(0, 10), amount = Number(r.Amount);
-    if (!day || !(amount > 0) || !['Expense', 'Income'].includes(r.Type)) { broken++; continue; }
-    good.push({item: r.Item || 'No name', amount, type: r.Type, category: names.get(idOf(r.Category)) || 'No category', day, paid: r['Paid with'] || '', note: r.Note || ''});
-  }
-  entries = good.sort((a, b) => b.day.localeCompare(a.day));
-  return broken;
+function useRow(r) {
+  if (r.url && book.seen.has(r.url)) return; // a row can come twice when the book changes between two pages
+  book.seen.add(r.url);
+  book.count++;
+  const day = (r['date:Date:start'] || '').slice(0, 10), amount = Number(r.Amount);
+  if (day > book.oldest) book.sorted = false;
+  if (day) book.oldest = day;
+  if (!day || !(amount > 0) || !['Expense', 'Income'].includes(r.Type)) { book.broken++; return; }
+  entries.push({item: r.Item || 'No name', amount, type: r.Type, category: names.get(idOf(r.Category)) || 'No category', day, paid: r['Paid with'] || '', note: r.Note || ''});
 }
 
 function sample() {
   useSettings({Currency: 'USD', Calendar: 'Gregorian', 'Week starts on': 'Monday'});
+  readFrom = '';
   limits = new Map([['Eating out', 330], ['Groceries', 600], ['Fun', 80]]);
   const kinds = [['Supermarket', 'Groceries', 64, 4], ['Lunch', 'Eating out', 17, 2], ['Taxi', 'Transport', 12, 3], ['Coffee', 'Eating out', 5, 2], ['Pharmacy', 'Health', 23, 13], ['Cinema', 'Fun', 28, 9]];
   const monthly = [[1, 'Salary', 'Salary', 3100, 'Income'], [3, 'Rent', 'Home and rent', 980], [6, 'Phone plan', 'Bills', 35], [9, 'Music', 'Subscriptions', 11]];
@@ -232,66 +297,83 @@ function sample() {
 
 async function load() {
   $('retry').hidden = true;
-  $('note').hidden = true;
-  const notes = [];
+  tell([]);
+  $('older').hidden = true;
+  entries = [];
+  readFrom = '9';
+  firstDay = '';
   try {
     if (location.hash === '#demo') {
       sample();
-      notes.push('Sample data. None of these numbers are real.');
-    } else {
-      const mcp = await window.claude?.use('mcp');
-      if (!mcp) return fail('This page can’t reach Notion here', 'Open it from claude.ai or the Claude app, signed in to the account that has Notion connected.');
-      if (!cfg.expenses_view) return fail('This dashboard is not set up yet', 'In Claude Code, run the dashboard skill to publish a copy linked to your Notion.');
-      // One call first and alone, so Claude asks for permission only once.
-      useSettings((await query(mcp, {mode: 'view', view_url: cfg.settings_view, page_size: 1})).results[0]);
-      const [categories, {rows, cut}] = await Promise.all([query(mcp, {mode: 'view', view_url: cfg.categories_view, page_size: 100}), readExpenses(mcp)]);
-      names = new Map(categories.results.map(c => [idOf(c.url), c.Name]));
-      limits = new Map(categories.results.filter(c => c['Monthly limit'] > 0).map(c => [c.Name, c['Monthly limit']]));
-      const broken = useRows(rows);
-      if (broken) notes.push(`${broken} ${broken === 1 ? 'entry is' : 'entries are'} left out because the date, amount or type is missing. Ask Claude to check your data.`);
-      if (cut) notes.push('Only the newest entries are shown, so the oldest months may be incomplete.');
-      $('fresh').textContent = 'Read from Notion at ' + new Date().toLocaleTimeString('en', {hour: '2-digit', minute: '2-digit', hour12: false});
+      tell(['Sample data. None of these numbers are real.']);
+      return useCalendar(calendar);
     }
-    $('note').textContent = notes.join(' ');
-    $('note').hidden = !notes.length;
-    $('main').hidden = false;
-    useCalendar(calendar);
+    const mcp = await window.claude?.use('mcp');
+    if (!mcp) return fail('This page can’t reach Notion here', 'Open it from claude.ai or the Claude app, signed in to the account that has Notion connected.');
+    if (!cfg.expenses_view) return fail('This dashboard is not set up yet', 'In Claude Code, run the dashboard skill to publish a copy linked to your Notion.');
+    book = {mcp, count: 0, broken: 0, seen: new Set(), oldest: '9', sorted: true};
+    // One call first and alone, so Claude asks for permission only once.
+    useSettings((await query(mcp, {mode: 'view', view_url: cfg.settings_view, page_size: 1})).results[0]);
+    const [categories, newest] = await Promise.all([query(mcp, {mode: 'view', view_url: cfg.categories_view, page_size: 100}), readPage()]);
+    names = new Map(categories.results.map(c => [idOf(c.url), c.Name]));
+    limits = new Map(categories.results.filter(c => c['Monthly limit'] > 0).map(c => [c.Name, c['Monthly limit']]));
+    chooseCalendar(calendar);
+    await readMonths(newest);
   } catch (e) {
     console.error(e);
     fail('Notion could not be read', HELP[e.code] || e.message || 'Something unexpected went wrong. Try again.');
   }
 }
 
+function tell(notes) {
+  $('note').textContent = notes.join(' ');
+  $('note').hidden = !notes.length;
+}
+
 function fail(title, text) {
-  $('main').hidden = true;
+  $('main').hidden = $('older').hidden = true;
   $('title').textContent = title;
   $('lead').textContent = text;
   $('retry').hidden = false;
 }
 
-function useCalendar(name) {
+function chooseCalendar(name) {
   calendar = name;
   months = monthsIn(name);
   at = MONTHS - 1;
   hover = null;
   for (const id of ['Persian', 'Gregorian']) $(id).setAttribute('aria-pressed', id === name);
+}
+
+function useCalendar(name) {
+  chooseCalendar(name);
   show();
 }
 
 function show() {
+  entries.sort((a, b) => b.day.localeCompare(a.day));
+  empty = findEmpty();
   const month = months[at], before = months[at - 1], current = at === MONTHS - 1;
   const lastDay = current ? gap(month.start, today) + 1 : month.days;
-  const spent = inMonth(month, 'Expense'), out = sum(spent), income = sum(inMonth(month, 'Income'));
-  const pastSpent = before ? inMonth(before, 'Expense', current ? lastDay : before.days) : [], past = sum(pastSpent);
-  const change = past ? Math.round((out / past - 1) * 100) : null;
-  const span = current ? `the same days in ${before.name}` : before?.name;
+  const list = inMonth(month), spent = inMonth(month, 'Expense'), out = sum(spent), income = sum(inMonth(month, 'Income'));
+  const now = firstDays(month, lastDay), past = before && firstDays(before, current ? lastDay : before.days);
+  const pastSpent = past && !missing(now) && !missing(past) ? within(past.start, past.end, 'Expense') : [];
+  now.name = `in ${month.name}`;
+  if (current && past) past.name = `the same days in ${before.name}`;
 
   $('month').replaceChildren(`${month.name} ${month.year}`, el('small', {textContent: `${dayText(month.start, other())} to ${dayText(shift(month.end, -1), other())}`}));
   $('prev').disabled = !before;
   $('next').disabled = current;
-  $('title').textContent = out ? `You spent ${short(out)} ${settings.currency} in ${month.name}` : `Nothing spent in ${month.name}${current ? ' yet' : ''}`;
-  $('lead').textContent = change === null ? (before ? `Nothing was spent in ${span}, so there is no comparison.` : 'This is the oldest month shown, so there is no comparison.') : change === 0 ? `About the same as ${span}.` : `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} than ${span}.`;
-  $('figures').replaceChildren(...[['Money in', short(income)], ['Left over', short(income - out)], ['Average a day', short(out / lastDay)], ['Entries', full(inMonth(month).length)]].map(([k, v]) => el('div', {}, el('dt', {textContent: k}), el('dd', {textContent: v}))));
+  $('main').hidden = false;
+  // Nothing to add up is not the same as zero, so such a month has no figures, bars or charts.
+  const unread = month.start < readFrom, blank = unread || !list.length;
+  $('charts').hidden = $('where').hidden = $('list').hidden = blank;
+  $('title').textContent = unread ? 'Not fully read' : blank ? `No entries in ${month.name}${current ? ' yet' : ''}` : out ? `You spent ${short(out)} ${settings.currency} in ${month.name}` : `Nothing spent in ${month.name}${current ? ' yet' : ''}`;
+  $('lead').textContent = unread ? `Only part of ${month.name} has been read from Notion, so there is no total.`
+    : blank ? missing(now)
+    : past ? compare(now, past, out, sum(pastSpent)) : `${missing(now)} This is the oldest month shown, so there is no comparison.`.trim();
+  $('figures').replaceChildren(...(blank ? [] : [['Spent', out], ['Money in', income], ['Left over', cents(income - out)], ['Average a day', Math.round(out / lastDay)], ['Entries', list.length]])
+    .map(([k, v]) => el('div', {}, el('dt', {textContent: k}), el('dd', {textContent: full(v)}))));
 
   drawCharts();
 
@@ -308,11 +390,16 @@ function show() {
     return el('div', {className: 'cat'}, el('span', {textContent: name}), track, side);
   }));
 
-  const all = months.map(m => ({name: m.name, in: sum(inMonth(m, 'Income')), out: sum(inMonth(m, 'Expense'))}));
-  const most = Math.max(1, ...all.flatMap(x => [x.in, x.out]));
-  $('months').replaceChildren(...all.map(x => el('div', {}, el('b', {textContent: x.name}),
+  const all = months.map(m => {
+    if (m.start < readFrom) return {name: m.name, lacks: 'Not fully read'};
+    if (!inMonth(m).length) return {name: m.name, lacks: firstDay >= m.end ? 'Before your first entry' : 'No entries'};
+    const days = emptyIn(m).reduce((t, g) => t + g.days, 0);
+    return {name: m.name, in: sum(inMonth(m, 'Income')), out: sum(inMonth(m, 'Expense')), but: startsLate(m) ? `From ${dayText(firstDay)}` : days ? `No entries for ${days} days` : ''};
+  });
+  const most = Math.max(1, ...all.flatMap(x => x.lacks ? [] : [x.in, x.out]));
+  $('months').replaceChildren(...all.map(x => x.lacks ? el('div', {}, el('b', {textContent: x.name}), el('small', {textContent: x.lacks})) : el('div', {}, el('b', {textContent: x.name}),
     el('i', {className: 'in', style: `width:${x.in / most * 100}%`}), el('span', {textContent: `${short(x.in)} in`}),
-    el('i', {className: 'out', style: `width:${x.out / most * 100}%`}), el('span', {textContent: `${short(x.out)} spent`}))));
+    el('i', {className: 'out', style: `width:${x.out / most * 100}%`}), el('span', {textContent: `${short(x.out)} spent`}), el('small', {textContent: x.but}))));
   drawWeek();
   showRows();
 }
@@ -320,11 +407,13 @@ function show() {
 function drawWeek() {
   const start = shift(today, -((new Date(time(today)).getUTCDay() - settings.week + 7) % 7)), done = gap(start, today) + 1;
   const days = Array.from({length: 7}, (_, i) => { const day = shift(start, i); return {day, total: sum(within(day, shift(day, 1), 'Expense'))}; });
-  const total = days.reduce((t, d) => t + d.total, 0), past = sum(within(shift(start, -7), shift(start, done - 7), 'Expense')), most = Math.max(1, ...days.map(d => d.total));
-  const change = past ? Math.round((total / past - 1) * 100) : null;
-  $('weekTitle').textContent = `This week: ${short(total)} ${settings.currency}`;
-  $('weekLead').textContent = change === null ? `From ${dayText(start)}.` : `From ${dayText(start)}. ${change ? `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} than` : 'About the same as'} the same days last week.`;
-  $('week').replaceChildren(...days.map(d => el('div', {title: `${dayText(d.day)}: ${full(d.total)}`}, d.total ? short(d.total) : '', el('i', {style: `height:${d.total / most * 90}px`}),
+  const total = cents(days.reduce((t, d) => t + d.total, 0)), most = Math.max(1, ...days.map(d => d.total));
+  const now = {name: 'this week', start, end: shift(today, 1)}, past = {name: 'the same days last week', start: shift(start, -7), end: shift(start, done - 7)};
+  const unread = start < readFrom, none = !within(start, now.end).length;
+  $('week').hidden = unread || none;
+  $('weekTitle').textContent = unread ? 'This week: not fully read' : none ? 'No entries this week yet' : `This week: ${short(total)} ${settings.currency}`;
+  $('weekLead').textContent = unread ? '' : `From ${dayText(start)}. ${none ? missing(now) : compare(now, past, total, sum(within(past.start, past.end, 'Expense')))}`;
+  $('week').replaceChildren(...days.map(d => el('div', {title: `${dayText(d.day)}: ${within(d.day, shift(d.day, 1)).length ? full(d.total) : 'no entries'}`}, d.total ? short(d.total) : '', el('i', {style: `height:${d.total / most * 90}px`}),
     el('span', {className: d.day === today ? 'now' : '', textContent: WEEKDAYS[new Date(time(d.day)).getUTCDay()].slice(0, 3)}))));
 }
 
@@ -345,10 +434,11 @@ function showRows() {
 
 let hover = null;
 function drawCharts() {
+  if (!$('pace').clientWidth) return; // hidden: there is nothing to draw, and the observer calls again when it shows
   const month = months[at], before = months[at - 1], current = at === MONTHS - 1, days = month.days, lastDay = current ? gap(month.start, today) + 1 : days;
   const perDay = m => { const a = Array(32).fill(0); if (m) for (const e of inMonth(m, 'Expense')) a[gap(m.start, e.day) + 1] += e.amount; return a; };
   const running = a => a.reduce((r, v, i) => (r[i] = (r[i - 1] || 0) + v, r), []);
-  const now = perDay(month), nowSum = running(now), oldSum = running(perDay(before)), hasPast = oldSum[31] > 0, oldDays = Math.min(days, before?.days || 0);
+  const now = perDay(month), nowSum = running(now), oldSum = running(perDay(before)), hasPast = oldSum[31] > 0 && !missing(before), oldDays = Math.min(days, before?.days || 0);
   const width = $('pace').clientWidth, left = 46, right = 12, step = (width - left - right) / days, x = d => left + (d - 0.5) * step;
   const day = Math.min(hover || lastDay, days);
 
@@ -377,7 +467,7 @@ function drawCharts() {
   }
 
   const date = shift(month.start, day - 1), when = `${dayText(date)} (${dayText(date, other())})`;
-  $('read').textContent = (day <= lastDay ? `${when}: ${short(now[day])} that day, ${short(nowSum[day])} so far this month.` : `${when} is still ahead.`)
+  $('read').textContent = (day <= lastDay ? `${when}: ${within(date, shift(date, 1)).length ? short(now[day]) : 'no entries'} that day, ${short(nowSum[day])} so far this month.` : `${when} is still ahead.`)
     + (hasPast ? ` The grey line is ${before.name}: ${short(oldSum[Math.min(day, oldDays)])} by the same day.` : '');
   $('pace').setAttribute('aria-label', `Running total of spending in ${month.name}. Use the left and right arrow keys to read each day.`);
 }
@@ -406,6 +496,7 @@ $('next').addEventListener('click', () => go(1));
 $('find').addEventListener('input', showRows);
 $('more').addEventListener('click', () => { showAll = true; showRows(); });
 $('retry').addEventListener('click', load);
+$('older').addEventListener('click', () => readMonths());
 const resized = new ResizeObserver(() => { if (months.length) drawCharts(); });
 resized.observe($('pace'));
 load();
