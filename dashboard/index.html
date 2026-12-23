@@ -80,6 +80,7 @@ td small{display:block;color:var(--soft);font-size:13px}
   </nav>
   <p id="note" class="note" role="status" hidden></p>
   <button id="older" hidden style="margin:-8px 0 24px">Read older months</button>
+  <p id="book" class="soft" hidden></p>
   <h1 id="title">Reading your Notion…</h1>
   <p id="lead" class="soft">This takes a few seconds. If Claude asks for permission to use Notion, allow it.</p>
   <button id="retry" hidden style="margin-top:20px">Try again</button>
@@ -122,6 +123,8 @@ const $ = id => document.getElementById(id);
 const cfg = JSON.parse($('config').textContent);
 const MONTHS = 6, PAGE_CAP = 40, DAY = 864e5;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+$('book').textContent = cfg.book || '';
+$('book').hidden = !cfg.book;
 let settings = {}, calendar = 'Gregorian', today = '', months = [], at = 0;
 let entries = [], kinds = new Map(), limits = new Map(), showAll = false;
 // What is known: every entry from readFrom on has been read, and firstDay is set once the whole book has been.
@@ -412,7 +415,8 @@ function show() {
   }
   // Nothing to add up is not the same as zero, so such a month has no figures, bars or charts.
   const unread = month.start < readFrom, blank = unread || !list.length;
-  $('charts').hidden = $('where').hidden = $('list').hidden = blank;
+  $('list').hidden = blank;
+  $('charts').hidden = $('where').hidden = blank || !list.some(e => e.spent);
   $('title').textContent = unread ? 'Not fully read' : blank ? `No entries in ${month.name}${current ? ' yet' : ''}` : out < 0 ? `${short(-out)} ${settings.currency} more came back than you spent in ${month.name}` : out ? `You spent ${about(list, 'spent')}${short(out)} ${settings.currency} in ${month.name}` : `Nothing spent in ${month.name}${current ? ' yet' : ''}`;
   $('lead').textContent = unread ? `Only part of ${month.name} has been read from Notion, so there is no total.`
     : blank ? missing(now)
