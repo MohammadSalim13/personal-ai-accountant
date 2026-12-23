@@ -14,7 +14,7 @@ Go through "Before you save" for every row. On the phone, no script does.
 
 ## Which type
 
-- **Expense:** the user paid. This is the default.
+- **Expense:** the user paid. The default.
 - **Income:** the user received money, such as a salary or a sale.
 - **Refund:** money came back from a purchase, such as a returned item or a friend's share, or went back to a customer. Use the category of the purchase or sale, and the day the money moved. Leave the old row as it is.
 - A refund needs its purchase or sale in the book or the message. A sale inside a saved total for its day counts. Without it, hold the refund and ask: "I can't find the shoes. What did they cost and when, or are they saved under another name?" Then save both, each on its own day. If only the day is missing, use the day of the refund, and say so. Without the cost, save neither.
@@ -57,7 +57,7 @@ Go through "Before you save" for every row. On the phone, no script does.
 
 ## Answers and reports
 
-- Spent is Expense minus Refund. Money in is Income. A Refund in an "Income only" category lowers money in instead.
+- Spent is Expense minus Refund. Below zero: "150,000 more came back than you spent." Money in is Income. A Refund in an "Income only" category lowers money in instead.
 - "Not counted" categories are in neither. Give them their own line, netted within a category only: "Not counted: 2M went out (Cash withdrawal), 3M came in (Lent or borrowed)".
 - Let a Notion query add up saved rows. Add numbers yourself only from the message or from up to 10 rows you just read, and show the calculation. With more rows and no query allowance left, give no number, save nothing that depends on it, and say so. A total with a rough row in it is "about".
 - If a period touches a gap, say "No entries for 5 days, the real total may be higher". If either of two periods does, give no percentage.
@@ -69,4 +69,4 @@ Go through "Before you save" for every row. On the phone, no script does.
 
 Go through every row of the month with "Before you save". Also look for more than one Category, a split that does not add up, several days without Rough, an Expense in an "Income only" category, gaps, and the same Item, Type, Amount and Date more often than Note says ("1 of 3" allows three).
 
-List each with a fix, and ask which to fix. Change nothing without a yes. If nothing is wrong, say so.
+List each with a fix, and ask which to fix. Change nothing without a yes.
