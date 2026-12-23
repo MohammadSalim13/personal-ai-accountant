@@ -24,9 +24,10 @@
     {"name": "Family and gifts", "url": "", "income_only": false},
     {"name": "Salary", "url": "", "income_only": true},
     {"name": "Cash withdrawal", "url": "", "income_only": false, "not_counted": true},
-    {"name": "Lent or borrowed", "url": "", "income_only": false, "not_counted": true},
+    {"name": "Lent or borrowed", "url": "", "income_only": false, "not_counted": true, "loans": true},
     {"name": "Other", "url": "", "income_only": false}
   ],
+  "people": [],
   "notion": {
     "connector": "Notion",
     "page": "",
@@ -35,7 +36,10 @@
     "expenses_view": "",
     "categories_source": "",
     "categories_view": "",
-    "settings_view": ""
+    "settings_view": "",
+    "people_source": "",
+    "people_view": "",
+    "loans_view": ""
   },
   "dashboard_slug": ""
 }

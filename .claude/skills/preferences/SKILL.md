@@ -16,6 +16,11 @@ One row per category in `notion.categories_source`, read through `notion.categor
 - **Count or not:** checking or clearing "Not counted" on a category that has entries also changes the totals of past months. Say so and confirm first.
 - **Limit:** set `Monthly limit`. Empty means no limit.
 - **Remove:** count the entries that link to it. If there are any, ask which category they should move to, and move them. Confirm, delete the row, and remove it from the config.
+- "Lent or borrowed" has a part in the rules. Do not remove it. If it gets another name, use that name in the rules on the Notion page too.
+
+## People
+
+One row per friend or customer in `notion.people_source`, read through `notion.people_view`: `Name`. The config has them in `people`. Rename the row when a name changes. If one person has two rows, move the entries to one of them, confirm, and delete the other. Remove a person only when no entry links to them.
 
 ## Settings
 
@@ -36,7 +41,7 @@ Every amount is saved in one currency. Before changing it, count the entries. If
 
 ## Bring the config up to date
 
-Read `notion.categories_view` and `notion.settings_view` in view mode, and correct `currency`, `calendar`, `week_starts_on`, `timezone`, `smallest_amount`, `ask_above` and `categories` in `config.local.json`. Say what changed, or nothing if nothing did.
+Read `notion.categories_view` and `notion.settings_view` in view mode, and correct `currency`, `calendar`, `week_starts_on`, `timezone`, `smallest_amount`, `ask_above` and `categories` in `config.local.json`. Do the same for `people` from `notion.people_view`, if the config has them. Say what changed, or nothing if nothing did.
 
 In Farvardin, also replace "Persian months" on the Notion page, as `phone.md` in the `setup` skill describes.
 

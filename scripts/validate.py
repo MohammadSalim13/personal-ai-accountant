@@ -14,7 +14,8 @@ from zoneinfo import ZoneInfo
 
 CONFIG = Path(__file__).resolve().parent.parent / "config.local.json"
 REQUIRED = ["Item", "Amount", "Type", "Category", "date:Date:start"]
-OPTIONAL = ["Paid with", "Note", "Rough", "date:Date:end", "date:Date:is_datetime"]
+OPTIONAL = ["Paid with", "Note", "Rough", "date:Date:end", "date:Date:is_datetime", "Person"]
+LINKS = {"Person": "people"}  # property: the list in the config with the pages it may link to
 
 
 def notion_id(value):
@@ -32,6 +33,12 @@ def links(value):
     if isinstance(value, str):
         value = json.loads(value) if value.startswith("[") else [value]
     return value if isinstance(value, list) else [value]
+
+
+def is_loan(row, config):
+    """Whether the row is in the category that holds what friends and customers owe."""
+    linked = {notion_id(link) for link in links(row.get("Category"))}
+    return any(c.get("loans") and notion_id(c["url"]) in linked for c in config["categories"])
 
 
 def check_row(row, config, today, partial=False):
@@ -72,6 +79,15 @@ def check_row(row, config, today, partial=False):
         elif row.get("Type") == "Expense" and known[notion_id(linked[0])].get("income_only"):
             errors.append(f"Category {known[notion_id(linked[0])]['name']} is only for Income or a Refund to a customer")
 
+    for name, table in LINKS.items():
+        if row.get(name) in (None, "", [], "[]"):
+            continue
+        linked, known = links(row[name]), {notion_id(entry["url"]) for entry in config.get(table) or []}
+        if len(linked) != 1 or notion_id(linked[0]) not in known:
+            errors.append(f"{name} must be a list with one link from {table!r} in config.local.json. If it is new, add it there first")
+        elif name == "Person" and row.get("Category") and not is_loan(row, config):
+            errors.append("Person belongs only in the category for loans. The user's own share of a bill has none")
+
     day, last = row.get("date:Date:start"), row.get("date:Date:end")
     for text in filter(None, (day, last)):
         try:
@@ -92,6 +108,31 @@ def check_row(row, config, today, partial=False):
     return errors, warnings
 
 
+def check_splits(rows, config):
+    """The rows of one shared bill, marked "Split 920,000" in Note, must add up to it."""
+    errors, bills = [], {}
+    for row in rows:
+        note, amount = re.match(r"\s*split\s+(\d[\d,]*(?:\.\d+)?)", str(row.get("Note") or ""), re.I), row.get("Amount")
+        if not note or row.get("Type") != "Expense" or not isinstance(amount, (int, float)):
+            continue
+        bill = float(note[1].replace(",", ""))
+        # Two equal bills on one day stay apart, because a bill is closed as soon as it is reached.
+        parts = bills.setdefault((note[1], row.get("date:Date:start")), [])
+        parts.append(row)
+        total = round(sum(part["Amount"] for part in parts), 2)
+        if total == bill:
+            parts.clear()
+        elif total > bill:
+            errors.append(f"The rows of the split of {note[1]} add up to {total:,}. Keep the rows of one bill together")
+            parts.clear()
+    for (bill, _), parts in bills.items():
+        # Without the user's own share here, the other rows can be saved already, so less is fine.
+        if not all(is_loan(part, config) for part in parts):
+            total = round(sum(part["Amount"] for part in parts), 2)
+            errors.append(f"The rows of the split of {bill} add up to {total:,}. Save all its rows in one call")
+    return errors
+
+
 def check_call(tool, args, config, today):
     """Return (errors, warnings) for a whole tool call."""
     if tool.endswith("update-page"):
@@ -106,12 +147,12 @@ def check_call(tool, args, config, today):
     if not (targets & ours) - {None}:
         return [], []
 
-    errors, warnings, seen = [], [], set()
-    for number, page in enumerate(as_json(args.get("pages")) or [], 1):
-        row = page.get("properties") or {}
+    rows = [page.get("properties") or {} for page in as_json(args.get("pages")) or []]
+    errors, warnings, seen = check_splits(rows, config), [], set()
+    for number, row in enumerate(rows, 1):
         label = f"Row {number} ({row.get('Item') or 'no item'}): "
         row_errors, row_warnings = check_row(row, config, today)
-        key = (str(row.get("Item")).strip().lower(), row.get("Type"), row.get("Amount"), row.get("date:Date:start"), row.get("Note") or "")
+        key = (str(row.get("Item")).strip().lower(), row.get("Type"), row.get("Amount"), row.get("date:Date:start"), row.get("Note") or "", str(row.get("Person")))
         if key in seen:
             row_errors.append("same item, type, amount and date as another row here; if both are real, number them in Note: 1 of 2, 2 of 2")
         seen.add(key)

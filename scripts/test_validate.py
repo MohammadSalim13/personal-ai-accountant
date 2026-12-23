@@ -7,12 +7,14 @@ from pathlib import Path
 from validate import check_call, check_row
 
 CONFIG = json.loads((Path(__file__).parent.parent / "config.example.json").read_text())
+CONFIG["people"] = [{"name": name, "url": f"https://app.notion.com/p/{number:032x}"} for number, name in enumerate(("Ali", "Sara"), 256)]
 CONFIG["notion"]["expenses_source"] = "collection://11111111-2222-3333-4444-555555555555"
 CONFIG["notion"]["expenses_database"] = "https://app.notion.com/p/aaaaaaaabbbbccccddddeeeeeeeeeeee"
 for number, category in enumerate(CONFIG["categories"]):
     category["url"] = f"https://app.notion.com/p/{number:032x}"
 LINK = {c["name"]: [c["url"]] for c in CONFIG["categories"]}
 TODAY = date(2026, 3, 15)
+ALI, SARA = ([person["url"]] for person in CONFIG["people"])
 GOOD = {"Item": "Lunch", "Amount": 12.5, "Type": "Expense", "Category": LINK["Eating out"], "date:Date:start": "2026-03-15"}
 
 
@@ -85,6 +87,46 @@ class ValidateTest(unittest.TestCase):
         self.assertTrue(create(GOOD, GOOD)[0])
         self.assertFalse(create({**GOOD, "Note": "1 of 2"}, {**GOOD, "Note": "2 of 2"})[0])
         self.assertFalse(create(GOOD, {**GOOD, "Type": "Refund"})[0])  # bought and returned on one day
+
+    def test_person_only_on_a_loan(self):
+        loan = {**GOOD, "Category": LINK["Lent or borrowed"], "Person": ALI}
+        for good in [loan, {**loan, "Person": json.dumps(ALI)}, {**loan, "Type": "Income"}, {**loan, "Person": []}, {**loan, "Person": "[]"}, {**GOOD, "Person": None}]:
+            with self.subTest(good):
+                self.assertEqual(check_row(good, CONFIG, TODAY), ([], []))
+        for bad in [{**GOOD, "Person": ALI}, {**loan, "Category": LINK["Cash withdrawal"]}, {**loan, "Person": ALI + SARA}, {**loan, "Person": "Ali"}, {**loan, "Person": LINK["Fun"]}]:
+            with self.subTest(bad):
+                self.assertTrue(check_row(bad, CONFIG, TODAY)[0])
+        old = {k: v for k, v in CONFIG.items() if k != "people"}  # a book that knows no people
+        self.assertTrue(check_row(loan, old, TODAY)[0])
+        self.assertEqual(check_row(GOOD, old, TODAY), ([], []))
+
+    def test_a_split_adds_up_to_the_bill(self):
+        def bill(*amounts, note="Split 920", day="2026-03-15"):
+            people = [{}, {"Category": LINK["Lent or borrowed"], "Person": ALI}, {"Category": LINK["Lent or borrowed"], "Person": SARA}]
+            return [{**GOOD, "Item": f"Lunch {n}", "Amount": amount, "Note": note, "date:Date:start": day, **people[n]} for n, amount in enumerate(amounts) if amount]
+        for rows in [
+            bill(330, 280, 310), reversed(bill(330, 280, 310)), bill(306.68, 306.66, 306.66), bill(0.1, 0.2, 0.3, note="Split 0.60"),
+            bill(330, 280, 310, note="Split 920, by card") + [GOOD],
+            bill(None, 280, 310), bill(None, 280),  # the user's share is saved already, or was nothing
+            bill(330, 280, 310) + bill(330, 280, 310, day="2026-03-14"),
+            bill(330, 280, 310) + [{**row, "Item": "Taxi " + row["Item"]} for row in bill(1, 459, 460)],
+            bill(330, 280, 310, note="for all of us"), [{**GOOD, "Note": "Split it with nobody"}],
+        ]:
+            rows = list(rows)
+            with self.subTest([(row["Amount"], row.get("Note")) for row in rows]):
+                self.assertEqual(create(*rows), ([], []))
+        for rows in [
+            bill(330, 280, 300), bill(330, 280), bill(330), bill(330, 280, 320), bill(None, 480, 460), bill(306.67, 306.67, 306.67),
+            bill(330, 280, 310, note="Split 900"), bill(330, 280, 310) + bill(330, 280),
+            [{**row, "Category": []} for row in bill(330, 280, 310)],
+        ]:
+            with self.subTest([(row["Amount"], row["Note"]) for row in rows]):
+                self.assertTrue(create(*rows)[0])
+
+    def test_equal_shares_of_two_friends_are_not_a_repeat(self):
+        share = {**GOOD, "Item": "Pizza", "Amount": 10, "Category": LINK["Lent or borrowed"], "Note": "Split 30"}
+        self.assertEqual(create({**share, "Category": LINK["Eating out"]}, {**share, "Person": ALI}, {**share, "Person": SARA}), ([], []))
+        self.assertTrue(create({**share, "Person": ALI}, {**share, "Person": ALI})[0])
 
     def test_every_way_to_name_the_database_is_checked(self):
         bad = {**GOOD, "Amount": -1}

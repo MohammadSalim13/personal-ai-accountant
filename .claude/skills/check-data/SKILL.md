@@ -35,8 +35,26 @@ Bring the config up to date first, as the `preferences` skill describes. Replace
    ```sql
    SELECT lower(trim("Item")) AS item, "Type", "Amount", substr("date:Date:start",1,10) AS day, COUNT(*) AS copies
    FROM "SOURCE" WHERE "date:Date:start" >= ? AND "date:Date:start" < ? GROUP BY 1,2,3,4
-   HAVING COUNT(*) > MAX(CASE WHEN "Note" GLOB '[0-9]* of [0-9]*' THEN CAST(substr("Note", instr("Note",' of ') + 4) AS INTEGER) ELSE 1 END) LIMIT 50
+   HAVING COUNT(*) > MAX(CASE WHEN "Note" GLOB '*[0-9] of [0-9]*' THEN CAST(substr("Note", instr("Note",' of ') + 4) AS INTEGER) ELSE 1 END) LIMIT 50
    ```
 
-3. Show what you found as a short list with a proposed fix for each, and ask which ones to fix. Two equal rows can both be real. If both are, number them in Note.
-4. Fix only what the user agrees to. Confirm before deleting. If nothing is wrong, say so in one line.
+3. Shared bills and links, if the config has `people`. Put the start and end of the period in as parameters. Replace LOANS with a test for the category that has `loans`: `("Category" LIKE '%<id>%')`.
+
+   ```sql
+   SELECT url, "Item", "Amount", substr("date:Date:start",1,10) AS day, CASE
+     WHEN "Person" LIKE '%,%' THEN 'more than one person'
+     WHEN COALESCE("Person",'[]') <> '[]' AND LOANS IS NOT 1 THEN 'a person outside the category for loans'
+   END AS problem FROM "SOURCE" WHERE problem IS NOT NULL AND "date:Date:start" >= ? AND "date:Date:start" < ? ORDER BY day DESC LIMIT 50
+   ```
+
+   Bills whose rows do not add up to the amount in Note:
+
+   ```sql
+   WITH s AS (SELECT substr("date:Date:start",1,10) AS day, "Amount" AS amount, CAST(replace(substr(trim("Note"),7),',','') AS REAL) AS bill
+     FROM "SOURCE" WHERE "Note" LIKE 'Split %' AND "Type" = 'Expense' AND "date:Date:start" >= ? AND "date:Date:start" < ?)
+   SELECT day, bill, ROUND(SUM(amount),2) AS saved FROM s WHERE bill > 0
+   GROUP BY 1,2 HAVING ABS(saved / bill - ROUND(saved / bill)) * bill > 0.004 OR saved < bill / 2 LIMIT 50
+   ```
+
+4. Show what you found as a short list with a proposed fix for each, and ask which ones to fix. Two equal rows can both be real. If both are, number them in Note.
+5. Fix only what the user agrees to. Confirm before deleting. If nothing is wrong, say so in one line.
