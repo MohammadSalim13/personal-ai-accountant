@@ -7,7 +7,7 @@ Tell Claude what you spent. It keeps a clean record in your own Notion, answers 
 - **Persian and Gregorian calendars:** choose which one your months follow. Dates show in both.
 - **Clean data:** on your computer, a script checks every entry before it is saved. A wrong category, a missing amount or a future date is stopped. An unusually large amount needs your OK.
 - **True totals:** a refund lowers what you spent, and cash you take out or lend is not counted as spending. When days are missing, Claude and the dashboard say so.
-- **Rough amounts:** "I spent about 200 this week, mostly on food" is saved and marked as rough.
+- **Rough amounts:** say "I spent about 200 this week, mostly on food". Claude saves what is still missing from that total and marks it as rough.
 - **Ask anything:** "How much did I spend on eating out since October?"
 - **Monthly report:** what changed, what stands out, and suggestions based on your own numbers.
 - **Dashboard:** a private page that reads your Notion each time you open it.
@@ -43,9 +43,9 @@ On the computer you need [Claude Code](https://claude.com/claude-code), Python 3
 |---|---|
 | "Lunch 14, paid by card" | Saves the entry |
 | "Change the last taxi to 15" | Fixes it |
-| "Sara paid me back 11 for dinner" | Saves a refund, so you spent less on eating out |
+| "Sara paid me back 11 for dinner" | Finds the dinner and saves a refund, so you spent less on eating out |
 | "I took 100 out in cash", "I lent Ali 50" | Saves it without counting it as spending |
-| "I spent about 200 this week, mostly on food" | Saves a rough amount, then asks once how it splits |
+| "I spent about 200 this week, mostly on food" | Saves what is still missing from that total, as a rough amount |
 | A photo of a receipt and "add this" | Saves the total, with the shop and date |
 | "Set a limit of 300 for eating out" | Saves a monthly limit |
 | "Add category Pets", "rename Fun to Entertainment" | Changes your categories, on old entries too |
