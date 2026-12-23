@@ -70,11 +70,3 @@ No script checks an entry on the phone, so go through "Before you save" for ever
 Go through every row of the month with "Before you save". Also look for more than one Category, several days without Rough, an Expense in an "Income only" category, gaps, and the same Item, Type, Amount and Date more often than Note says ("1 of 3" allows three).
 
 List each with a fix, and ask which to fix. Change nothing without a yes. If nothing is wrong, say so.
-
-## More than one book
-
-If "This book" on the Notion page says what belongs here, save only that.
-
-- From a mixed list, save what belongs here and ask about unclear rows. Give the others back as text for the other book, one per line: item, amount, expense or income, date. Never save them yourself.
-- One payment for both becomes two rows: one saved, one given back.
-- Money taken home from a shop is an Expense in a "Not counted" category there, and income in the private book.

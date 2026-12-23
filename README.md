@@ -78,7 +78,7 @@ For an accountant, share only the shop's Notion page. Notion can also export the
 
 | File | Purpose |
 |---|---|
-| `CLAUDE.md`, `RULES.md` | How the accountant behaves |
+| `CLAUDE.md`, `RULES.md`, `rules/` | How the accountant behaves |
 | `scripts/validate.py` | Checks each entry before it reaches Notion |
 | `scripts/periods.py` | Works out weeks and months in both calendars |
 | `.claude/skills/` | Setup, preferences, report, data check and dashboard |

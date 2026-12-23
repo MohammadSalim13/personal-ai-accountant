@@ -12,6 +12,10 @@ Settings and Notion links are in the user's config. If it is not shown below, it
 
 Before the first save or report, bring the config up to date as the `preferences` skill describes. The user may have changed a category or a setting on their phone.
 
+Some rules are only for books that need them. Before the first save or report, read each file whose line fits, and skip the others:
+
+- `purpose` in the config is not empty: `rules/second-book.md`
+
 ## Saving entries
 
 1. Turn the message into rows.

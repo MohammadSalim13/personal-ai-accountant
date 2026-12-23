@@ -7,7 +7,8 @@ Claude on the phone has no scripts and no config. It knows only the text pasted 
 Under the databases, write these parts. When you update an older page, replace the part under each heading and leave everything else.
 
 1. **"This book"**: only if `purpose` is set. The book's name, and what belongs in it.
-2. **"Rules for the assistant"**: everything in `RULES.md` below its first heading, with the real currency, time zone and first day of the week. Put the amount notes next to the rule about Amount.
+2. **"Rules for the assistant"**: everything in `RULES.md` below its first heading, with the real currency, time zone and first day of the week. Put the amount notes next to the rule about Amount. Then add the parts that this book uses, and only those:
+   - `rules/second-book.md` if `purpose` is set
 3. **"Persian months"**: only if the calendar is Persian. The output of `python3 scripts/periods.py months`. In Farvardin, replace it, so that it always holds this year and the next.
 
 ## The text to paste
