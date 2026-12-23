@@ -12,6 +12,8 @@ Tell Claude what you spent. It keeps a clean record in your own Notion, answers 
 
 Your data stays in your Notion. This repository holds no personal data, and your settings file is ignored by git.
 
+[See the website](https://mohammadsalim13.github.io/personal-ai-accountant/) or [try the dashboard with sample data](https://mohammadsalim13.github.io/personal-ai-accountant/demo/#demo).
+
 ## Set up
 
 You need [Claude Code](https://claude.com/claude-code), Python 3.9 or later, and a Notion account.
@@ -54,6 +56,7 @@ Setup puts the same rules on your Notion page. In the Claude app, with Notion co
 | `scripts/periods.py` | Works out weeks and months in both calendars |
 | `.claude/skills/` | Setup, preferences, report, data check and dashboard |
 | `dashboard/index.html` | The dashboard template |
+| `site/` | The website. A push to `main` publishes it with the sample dashboard |
 | `config.example.json` | Settings and categories to start from |
 
 On Notion's free plan, large questions can run into a limit on queries that refills within the hour. Saving entries and the dashboard do not use it.
