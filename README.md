@@ -8,6 +8,7 @@ Tell Claude what you spent. It keeps a clean record in your own Notion, answers 
 - **Clean data:** on your computer, a script checks every entry before it is saved. A wrong category, a missing amount or a future date is stopped. An unusually large amount needs your OK.
 - **True totals:** a refund lowers what you spent, and cash you take out or lend is not counted as spending. When days are missing, Claude and the dashboard say so.
 - **Shared bills and debts:** say who had what. Only your share counts as spending. Your friends' shares wait in a list of who owes whom until they pay you back.
+- **Wallets, if you want them:** Claude keeps the balance of each, such as Card and Cash. Count one again whenever you like, and Claude tells you how much the book had missed.
 - **Rough amounts:** say "I spent about 200 this week, mostly on food". Claude saves what is still missing from that total and marks it as rough.
 - **Ask anything:** "How much did I spend on eating out since October?"
 - **Monthly report:** what changed, what stands out, and suggestions based on your own numbers.
@@ -48,7 +49,9 @@ On the computer you need [Claude Code](https://claude.com/claude-code), Python 3
 | "Paid 92 by card. Ali's sandwich 25, Sara's 28, mine 30, and a soda for 9 we shared" | Saves 33 as your spending. Ali owes you 28 and Sara 31 |
 | "Paid 90 for me, Ali and Sara" | Shares it equally |
 | "Sara gave me 20", "forget the rest" | Lowers what Sara owes, or counts the rest as your spending |
-| "How much does Ali owe me?" | Tells you, from every loan and payment you saved |
+| "Move 100 from the card to cash" | Changes both wallets. It is not spending |
+| "The card has 1,400 now" | Sets the balance from today, and says how much is unexplained |
+| "How much does Ali owe me?", "What is left on the card?" | Tells you, from the entries you saved |
 | "I took 100 out in cash", "I lent Ali 50" | Saves it without counting it as spending |
 | "I spent about 200 this week, mostly on food" | Saves what is still missing from that total, as a rough amount |
 | A photo of a receipt and "add this" | Saves the total, with the shop and date |
