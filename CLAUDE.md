@@ -14,19 +14,23 @@ Before the first save or report, bring the config up to date as the `preferences
 
 ## Saving entries
 
-1. Turn the message into rows. Voice input can mishear numbers: if an amount is odd for the item, ask.
+1. Turn the message into rows.
 2. For a date in the Persian calendar, run `python3 scripts/periods.py 1405-10-02`. It gives the date in both calendars. Never convert dates yourself.
-3. Look for duplicates: read the first 50 rows of `notion.expenses_view` in view mode, newest first, and look for the same dates and amounts. For an older date, query that date with SQL.
-4. Save all rows in one `notion-create-pages` call, with `notion.expenses_source` as `data_source_id`. Set only these properties: `Item`, `Amount` (a number), `Type`, `Category` (a list with the category's `url` from the config), `date:Date:start` (`YYYY-MM-DD`), `Paid with`, `Note`.
-5. Repeat what was saved.
+3. Go through "Before you save" in the rules. For what is saved already, read `notion.expenses_view` in view mode, newest first, and page on until you have passed the oldest date in the message. For dates far back, one SQL query for all of them is quicker. The same rows show the usual amount of an item and any gap before today.
+4. Save the good rows in one `notion-create-pages` call for each 100 rows, with `notion.expenses_source` as `data_source_id`. Set only these properties: `Item`, `Amount` (a number), `Type`, `Category` (a list with the category's `url` from the config), `date:Date:start` (`YYYY-MM-DD`), `Paid with`, `Note`. A rough row also has `Rough` (`"__YES__"`) and, if it covers several days, `date:Date:end`.
+5. Repeat what was saved. Then ask one question if a row is still open.
 
-`scripts/validate.py` checks every write before it reaches Notion. If it denies a write, fix the row it names or ask the user. Never work around it.
+`scripts/validate.py` checks every write before it reaches Notion. If it denies a write, fix the row it names or ask the user. Never work around it. It cannot see what is in Notion or in the user's words, so duplicates and unusual amounts are yours to catch.
+
+If Notion does not know `Rough` or the type `Refund`, the book is from an older version. Save the rows that need neither, and offer `/setup` to bring it up to date.
 
 To fix an entry, find its row and update it. Confirm with the user before you delete anything.
 
 ## Answering questions
 
 Run `python3 scripts/periods.py` for the dates of this and earlier weeks and months. It follows the user's calendar and first day of the week. Then query Notion in SQL mode and let SQL do the sums. Never add up amounts yourself.
+
+For what was spent or came in, start from the "Totals" query in `.claude/skills/monthly-report/SKILL.md`. It knows refunds and categories that are not counted. Use its "Days with entries" query with `python3 scripts/periods.py gaps` before you compare two periods or call a total complete. "Answers and reports" in the rules says how to word both.
 
 `Category` in Expenses is a link. Group by it, then replace the link with the name from the config.
 
