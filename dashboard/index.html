@@ -395,7 +395,7 @@ function sample() {
   limits = new Map([['Eating out', 330], ['Groceries', 600], ['Fun', 120]]);
   const usual = [['Supermarket', 'Groceries', 64, 4], ['Lunch', 'Eating out', 17, 2], ['Taxi', 'Transport', 12, 3], ['Coffee', 'Eating out', 5, 2], ['Pharmacy', 'Health', 23, 13], ['Cinema', 'Fun', 28, 9]];
   const monthly = [[1, 'Salary', 'Salary', 3100, 'Income'], [3, 'Rent', 'Home and rent', 980], [6, 'Phone plan', 'Bills', 35], [9, 'Music', 'Subscriptions', 11], [12, 'Guitar lesson', 'Fun', 25]];
-  const tagOf = {Supermarket: 'Family', Rent: 'Family', Pharmacy: 'Family', Coffee: 'Friends', Cinema: 'Friends', 'Concert ticket': 'Friends', 'Sandwich and soda': 'Friends', 'Guitar lesson': 'Learning'};
+  const tagOf = {Supermarket: 'Family', Rent: 'Family', Pharmacy: 'Family', Coffee: 'Friends', Cinema: 'Friends', 'Concert ticket': 'Friends', 'Sandwich': 'Friends', 'Guitar lesson': 'Learning'};
   tags = new Map(['Me', 'Family', 'Friends', 'Learning'].map(t => [t, t]));
   entries = [];
   loans = {done: true, rows: []};
@@ -407,7 +407,7 @@ function sample() {
     usual.forEach(([item, category, base, every], k) => { if ((i + k) % every === 0) add(item, category, Math.round(base * (0.7 + (i * 5 + k * 3) % 7 / 10)), 'Expense', '', item === 'Coffee' ? 'Cash' : 'Card'); });
     if (i === 0) add('One dish sent back', 'Eating out', 11, 'Refund');
     if (i === 1) { add('Card to cash', 'Between wallets', 100); add('Card to cash', 'Between wallets', 100, 'Income', '', 'Cash'); lend('Sara', 'Sara gave 20', 20, 'Income', '', 'Cash'); }
-    if (i === 2) { add('Sandwich and soda', 'Eating out', 33, 'Expense', 'Split 92'); lend('Ali', 'Ali, sandwich and soda', 28, 'Expense', 'Split 92'); lend('Sara', 'Sara, sandwich and soda', 31, 'Expense', 'Split 92'); }
+    if (i === 2) { add('Sandwich', 'Eating out', 33, 'Expense', 'Split 92'); lend('Ali', 'Ali, sandwich', 28, 'Expense', 'Split 92'); lend('Sara', 'Sara, sandwich', 31, 'Expense', 'Split 92'); }
     if (i === 8) { add('Concert ticket', 'Fun', 45, 'Expense', '', ''); lend('Reza', 'Reza paid for my ticket', 45, 'Income', '', ''); }
     if (i === 3) entries.push(entry({item: 'Snacks', category: 'Eating out', amount: 40, type: 'Expense', day, last: shift(day, 2), rough: true, tag: 'Me', wallet: 'Card', paid: 'Card', note: '“maybe 40 on snacks since then”'}));
     for (const [on, item, category, amount, type] of monthly) if (on === date) add(item, category, amount, type);

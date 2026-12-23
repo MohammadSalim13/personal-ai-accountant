@@ -46,10 +46,11 @@ On the computer you need [Claude Code](https://claude.com/claude-code), Python 3
 |---|---|
 | "Lunch 14, paid by card" | Saves the entry |
 | "Change the last taxi to 15" | Fixes it |
-| "Sara paid me back 11 for dinner" | Finds the dinner and saves a refund, so you spent less on eating out |
+| "I got 40 back for the shoes" | Finds the shoes and saves a refund, so you spent less on shopping |
 | "Paid 92 by card. Ali's sandwich 25, Sara's 28, mine 30, and a soda for 9 we shared" | Saves 33 as your spending. Ali owes you 28 and Sara 31 |
 | "Paid 90 for me, Ali and Sara" | Shares it equally |
-| "Sara gave me 20", "forget the rest" | Lowers what Sara owes and says what is left, or counts the rest as your spending |
+| "Sara gave me 20", "Sara paid me back" | Lowers what Sara owes by 20, or to zero, and says what is left |
+| "Forget what Ali owes me" | Counts it as your spending, and Ali owes nothing |
 | "Move 100 from the card to cash" | Changes both wallets. It is not spending |
 | "The card has 1,400 now" | Sets the balance from today, and says how much is unexplained |
 | "Dinner with Mom 40" | Saves it under Eating out with your tag Family |
