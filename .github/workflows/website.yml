@@ -1,0 +1,27 @@
+name: Website
+on:
+  push:
+    branches: [main]
+    paths: [site/**, dashboard/index.html, .github/workflows/website.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # The sample dashboard is the same file people publish for themselves.
+      - run: mkdir site/demo && cp dashboard/index.html site/demo/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
