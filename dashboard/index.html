@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <title>My money</title>
-<meta name="claude:search" content="A personal finance dashboard. It reads an expense log from the viewer's own Notion each time it opens, and shows one month at a time: money spent, income, what is left, spending by category with budgets, the pace against the month before, spending by day, the current week, six months side by side, and a searchable list of entries. Months follow the Persian or the Gregorian calendar. Dark blue with a light blue band. Also known as an expense tracker, spending report or budget dashboard.">
+<meta name="claude:search" content="A personal finance dashboard. It reads an expense log from the viewer's own Notion each time it opens, and shows one month at a time: money spent, income, what is left, spending by category with budgets, who owes whom, the pace against the month before, spending by day, the current week, six months side by side, and a searchable list of entries. Months follow the Persian or the Gregorian calendar. Dark blue with a light blue band. Also known as an expense tracker, spending report or budget dashboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap">
 <script id="config" type="application/json">{"connector":"Notion","expenses_view":"","categories_view":"","settings_view":""}</script>
@@ -55,6 +55,11 @@ svg text{fill:var(--soft);font-size:13px}
 .months div{font-size:14px}.months small{display:block;font-size:13px;color:var(--soft)}
 .months i{display:block;height:12px;border-radius:0 4px 4px 0;min-width:1px;margin-top:6px}
 .months .in{background:#fff}.months .in.rough{background:#ffffff33;border:2px dashed #fff}.months .out{background:var(--sky)}.months .out.rough{background:#8fd3ff33;border:2px dashed var(--sky)}
+.debts{list-style:none;margin:8px 0 0;padding:0}
+.debts li{display:flex;gap:4px 16px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.debts small{display:block;color:var(--soft);font-size:13px}
+#people>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:24px clamp(28px,6vw,72px)}
+#people button{margin-top:12px}
 #list{background:var(--deep)}
 #list header{padding:0;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:12px}
 input{background:var(--sea);border:1px solid var(--past);padding:0 12px;width:min(100%,300px)}
@@ -94,6 +99,7 @@ td small{display:block;color:var(--soft);font-size:13px}
     <p class="soft" id="whereLead"></p>
     <div id="cats" style="margin-top:12px"></div>
   </section>
+  <section id="people" aria-label="Who owes whom" hidden></section>
   <section id="charts">
     <h2>Spending through the month</h2>
     <p id="read" class="read" aria-live="polite"></p>
@@ -129,6 +135,8 @@ let settings = {}, calendar = 'Gregorian', today = '', months = [], at = 0;
 let entries = [], kinds = new Map(), limits = new Map(), showAll = false;
 // What is known: every entry from readFrom on has been read, and firstDay is set once the whole book has been.
 let book, readFrom, firstDay, empty;
+// Who owes whom, from a view of the loans alone. Only in a book that has people.
+let loans, people = new Map(), allPeople = false;
 
 // Dates stay 'YYYY-MM-DD' text and are only ever read as UTC, so no time zone can move an entry to another day.
 const time = day => Date.parse(day + 'T00:00:00Z');
@@ -176,7 +184,7 @@ const byCategory = (list, key) => list.reduce((map, e) => e[key] ? map.set(e.cat
 // A refund lowers what was spent, or money in when the category is only for income.
 function entry(e, {income, skip} = {}) {
   const amount = e.type === 'Expense' ? e.amount : -e.amount, lowersIncome = income && e.type === 'Refund', isIncome = e.type === 'Income' || lowersIncome;
-  return {...e, tag: [skip ? 'Not counted' : e.type === 'Refund' ? 'Refund' : '', e.rough ? 'Rough' : ''].filter(Boolean).join(', '),
+  return {...e, mark: [skip ? 'Not counted' : e.type === 'Refund' ? 'Refund' : '', e.rough ? 'Rough' : ''].filter(Boolean).join(', '),
     aside: skip ? amount : 0,
     spent: skip || isIncome ? 0 : amount,
     income: skip || !isIncome ? 0 : lowersIncome ? -e.amount : e.amount};
@@ -237,8 +245,8 @@ const HELP = {
 };
 
 // Only view mode: Notion's free plan gives SQL and rows mode a small allowance shared by the whole workspace.
-async function query(mcp, data) {
-  const call = () => mcp.callTool(cfg.connector, 'notion-query-data-sources', {data});
+async function query(data) {
+  const call = () => book.mcp.callTool(cfg.connector, 'notion-query-data-sources', {data});
   let result;
   try { result = await call(); } catch (e) {
     if (!e.retryable) throw e;
@@ -250,29 +258,64 @@ async function query(mcp, data) {
   return answer;
 }
 
-async function readPage() {
+// from is a view with the properties to read and, after the first page, the place to go on.
+async function readPage(from) {
   try {
-    return await query(book.mcp, {
-      mode: 'view', view_url: cfg.expenses_view, page_size: 100,
-      filter_properties: ['Item', 'Amount', 'Type', 'Category', 'Date', 'Paid with', 'Note', ...(book.old ? [] : ['Rough'])],
-      ...(book.cursor && {start_cursor: book.cursor}),
-    });
+    return await query({mode: 'view', view_url: from.view, page_size: 100, ...(!from.old && {filter_properties: from.props}), ...(from.cursor && {start_cursor: from.cursor})});
   } catch (e) {
-    // A book from before rough amounts has no such property. Ask once more without it.
-    if (book.old || book.cursor || e.code !== 'tool_error') throw e;
-    book.old = true;
-    return readPage();
+    // A book from an older version lacks some of the properties, and Notion then refuses the whole call. Ask once more for all it has.
+    if (from.old || from.cursor || e.code !== 'tool_error') throw e;
+    from.old = true;
+    return readPage(from);
   }
+}
+
+// A small table that only some books have. Without it the rest of the page still works.
+async function readTable(name, view) {
+  const rows = [];
+  try {
+    for (let cursor, more = !!view; more;) {
+      const answer = await query({mode: 'view', view_url: view, page_size: 100, ...(cursor && {start_cursor: cursor})});
+      rows.push(...answer.results);
+      more = answer.has_more && (cursor = answer.next_cursor);
+    }
+    return rows;
+  } catch (e) {
+    console.error(e);
+    book.lost.push(name);
+    return [];
+  }
+}
+
+async function readLoans() {
+  if (!loans) return;
+  loans.reading = true;
+  try {
+    for (let page = 0; page < PAGE_CAP && !loans.done; page++) {
+      const answer = await readPage(loans);
+      for (const r of answer.results) {
+        const day = (r['date:Date:start'] || '').slice(0, 10), amount = Number(r.Amount);
+        if (loans.seen.has(r.url) || !day || !(amount > 0) || !['Expense', 'Income', 'Refund'].includes(r.Type)) continue;
+        loans.seen.add(r.url);
+        loans.rows.push({day, amount: r.Type === 'Expense' ? amount : -amount, rough: yes(r.Rough), name: people.get(idOf(r.Person)) || 'No name'});
+      }
+      loans.cursor = answer.next_cursor;
+      loans.done = !answer.has_more || !loans.cursor;
+    }
+  } catch (e) { console.error(e); }
+  loans.reading = false;
+  drawPeople();
 }
 
 // The view is sorted newest first, so a month is complete once a day before it turns up. Each month shows as soon as it is.
 async function readMonths(answer) {
   const first = [monthsIn('Persian')[0].start, monthsIn('Gregorian')[0].start].sort()[0], ready = () => months.filter(m => m.start >= readFrom).length;
+  const lent = readLoans();
   let trouble = '';
   $('older').disabled = true;
   try {
     for (let page = 0; page < PAGE_CAP && !book.done; page++, answer = null) {
-      answer ||= await readPage();
+      answer ||= await readPage(book);
       const before = ready();
       for (const row of answer.results) useRow(row);
       book.cursor = answer.next_cursor;
@@ -291,10 +334,13 @@ async function readMonths(answer) {
     console.error(e);
     trouble = `Older entries could not be read. ${HELP[e.code] || ''}`.trim();
   }
-  const notes = [];
+  await lent;
+  const notes = [], done = book.done && (!loans || loans.done);
+  if (book.lost.length) notes.push(`${book.lost.join(' and ')} could not be read from Notion.`);
   if (book.broken) notes.push(`${book.broken} ${book.broken === 1 ? 'entry is' : 'entries are'} left out because the date, amount or type is missing. Ask Claude to check your data.`);
   if (!book.done) notes.push(trouble || `${full(book.count)} entries read, and there are more. Months marked “Not fully read” need older ones.`);
-  $('older').hidden = book.done;
+  $('older').hidden = done;
+  $('older').textContent = book.done ? 'Read older loans' : 'Read older months';
   $('older').disabled = false;
   $('fresh').textContent = 'Read from Notion at ' + new Date().toLocaleTimeString('en', {hour: '2-digit', minute: '2-digit', hour12: false});
   tell(notes);
@@ -324,12 +370,16 @@ function sample() {
   const usual = [['Supermarket', 'Groceries', 64, 4], ['Lunch', 'Eating out', 17, 2], ['Taxi', 'Transport', 12, 3], ['Coffee', 'Eating out', 5, 2], ['Pharmacy', 'Health', 23, 13], ['Cinema', 'Fun', 28, 9]];
   const monthly = [[1, 'Salary', 'Salary', 3100, 'Income'], [3, 'Rent', 'Home and rent', 980], [6, 'Phone plan', 'Bills', 35], [9, 'Music', 'Subscriptions', 11]];
   entries = [];
+  loans = {done: true, rows: []};
   for (let i = 0; i < 200; i++) {
     const day = shift(today, -i), date = parts(day, 'Gregorian').day;
-    const add = (item, category, amount, type = 'Expense') => entries.push(entry({item, category, amount, type, day, last: day, paid: 'Card', note: ''}, {skip: category === 'Cash withdrawal'}));
+    const add = (item, category, amount, type = 'Expense', note = '') => entries.push(entry({item, category, amount, type, day, last: day, paid: 'Card', note}, {skip: ['Cash withdrawal', 'Lent or borrowed'].includes(category)}));
+    const lend = (name, item, amount, type = 'Expense', note) => { add(item, 'Lent or borrowed', amount, type, note); loans.rows.push({day, name, amount: type === 'Expense' ? amount : -amount}); };
     usual.forEach(([item, category, base, every], k) => { if ((i + k) % every === 0) add(item, category, Math.round(base * (0.7 + (i * 5 + k * 3) % 7 / 10))); });
-    if (i === 0) add('Sara paid her share of dinner', 'Eating out', 11, 'Refund');
-    if (i === 1) add('Cash machine', 'Cash withdrawal', 100);
+    if (i === 0) add('One dish sent back', 'Eating out', 11, 'Refund');
+    if (i === 1) { add('Cash machine', 'Cash withdrawal', 100); lend('Sara', 'Sara gave 20', 20, 'Income'); }
+    if (i === 2) { add('Sandwich and soda', 'Eating out', 33, 'Expense', 'Split 92'); lend('Ali', 'Ali, sandwich and soda', 28, 'Expense', 'Split 92'); lend('Sara', 'Sara, sandwich and soda', 31, 'Expense', 'Split 92'); }
+    if (i === 8) { add('Concert ticket', 'Fun', 45); lend('Reza', 'Reza paid for my ticket', 45, 'Income'); }
     if (i === 3) entries.push(entry({item: 'Snacks', category: 'Eating out', amount: 40, type: 'Expense', day, last: shift(day, 2), rough: true, paid: '', note: '“maybe 40 on snacks since then”'}));
     for (const [on, item, category, amount, type] of monthly) if (on === date) add(item, category, amount, type);
   }
@@ -342,6 +392,7 @@ async function load() {
   entries = [];
   readFrom = '9';
   firstDay = '';
+  loans = null;
   try {
     if (location.hash === '#demo') {
       sample();
@@ -351,10 +402,12 @@ async function load() {
     const mcp = await window.claude?.use('mcp');
     if (!mcp) return fail('This page can’t reach Notion here', 'Open it from claude.ai or the Claude app, signed in to the account that has Notion connected.');
     if (!cfg.expenses_view) return fail('This dashboard is not set up yet', 'In Claude Code, run the dashboard skill to publish a copy linked to your Notion.');
-    book = {mcp, count: 0, broken: 0, seen: new Set(), oldest: '9', sorted: true};
+    book = {mcp, view: cfg.expenses_view, props: ['Item', 'Amount', 'Type', 'Category', 'Date', 'Paid with', 'Note', 'Rough'], count: 0, broken: 0, seen: new Set(), oldest: '9', sorted: true, lost: []};
     // One call first and alone, so Claude asks for permission only once.
-    useSettings((await query(mcp, {mode: 'view', view_url: cfg.settings_view, page_size: 1})).results[0]);
-    const [categories, newest] = await Promise.all([query(mcp, {mode: 'view', view_url: cfg.categories_view, page_size: 100}), readPage()]);
+    useSettings((await query({mode: 'view', view_url: cfg.settings_view, page_size: 1})).results[0]);
+    const [categories, newest, names] = await Promise.all([query({mode: 'view', view_url: cfg.categories_view, page_size: 100}), readPage(book), readTable('People', cfg.people_view)]);
+    people = new Map(names.map(p => [idOf(p.url), p.Name || 'No name']));
+    if (people.size && cfg.loans_view) loans = {view: cfg.loans_view, props: ['Amount', 'Type', 'Date', 'Person', 'Rough'], rows: [], seen: new Set()};
     kinds = new Map(categories.results.map(c => [idOf(c.url), {name: c.Name, income: yes(c['Income only']), skip: yes(c['Not counted'])}]));
     limits = new Map(categories.results.filter(c => c['Monthly limit'] > 0).map(c => [c.Name, c['Monthly limit']]));
     chooseCalendar(calendar);
@@ -456,8 +509,43 @@ function show() {
     el('i', {className: isRough(x.list, 'income') ? 'in rough' : 'in', style: `width:${Math.max(0, x.in) / most * 100}%`}), el('span', {textContent: `${about(x.list, 'income')}${short(x.in)} in`}),
     el('i', {className: isRough(x.list, 'spent') ? 'out rough' : 'out', style: `width:${Math.max(0, x.out) / most * 100}%`}), el('span', {textContent: `${about(x.list, 'spent')}${short(x.out)} spent`}), el('small', {textContent: x.but}))));
   $('monthsLead').textContent = 'White is money in, blue is money spent.' + (all.some(x => x.list && (isRough(x.list, 'spent') || isRough(x.list, 'income'))) ? ' ' + DASHED : '');
+  drawPeople();
   drawWeek();
   showRows();
+}
+
+// What everyone owes today, from all loans ever saved. Money lent counts up, money that came back counts down.
+function debts() {
+  const open = new Map();
+  for (const {name, day, amount} of [...loans.rows].sort((a, b) => a.day.localeCompare(b.day))) {
+    const p = open.get(name) || {name, total: 0, days: new Map()};
+    p.days.set(day, (p.days.get(day) || 0) + amount);
+    open.set(name, p);
+  }
+  for (const p of open.values()) for (const [day, amount] of p.days) {
+    // A debt starts on the day it left zero. Whatever was settled before then is history.
+    const before = Math.sign(p.total);
+    p.total = cents(p.total + amount);
+    if (Math.sign(p.total) !== before) p.since = day;
+  }
+  for (const p of open.values()) {
+    const rows = loans.rows.filter(r => r.name === p.name && r.day >= p.since);
+    p.paid = rows.reduce((day, r) => r.day > day && Math.sign(r.amount) === -Math.sign(p.total) ? r.day : day, '');
+    p.rough = rows.some(r => r.rough);
+  }
+  return [...open.values()].filter(p => p.total).sort((a, b) => a.since.localeCompare(b.since));
+}
+
+function drawPeople() {
+  const year = day => `${dayText(day)}${parts(day).year === parts(today).year ? '' : ' ' + parts(day).year}`;
+  const open = loans?.done ? debts() : [], groups = [['Owed to you', open.filter(p => p.total > 0)], ['You owe', open.filter(p => p.total < 0)]].filter(([, list]) => list.length);
+  $('people').hidden = !loans || (loans.done && !open.length);
+  if (loans && !loans.done) return $('people').replaceChildren(el('h2', {textContent: 'Who owes whom'}), el('p', {className: 'soft', textContent: loans.reading ? 'Reading…' : 'Not fully read, so there are no amounts.'}));
+  const side = ([title, list]) => el('div', {}, el('h2', {textContent: `${title}: ${list.some(p => p.rough) ? 'about ' : ''}${full(Math.abs(cents(list.reduce((t, p) => t + p.total, 0))))} ${settings.currency}`}),
+    el('ul', {className: 'debts'}, ...(allPeople ? list : list.slice(0, 5)).map(p => el('li', {}, el('span', {dir: 'auto'}, p.name, el('small', {dir: 'ltr', textContent: `Since ${year(p.since)}, ${p.paid ? 'last payment ' + year(p.paid) : 'nothing paid yet'}`})), el('b', {className: 'num', textContent: (p.rough ? 'about ' : '') + full(Math.abs(p.total))})))));
+  const more = open.length - groups.reduce((t, [, list]) => t + Math.min(5, list.length), 0);
+  const button = el('button', {textContent: allPeople ? 'Show fewer' : `Show ${more} more`, ariaExpanded: allPeople, onclick: () => { allPeople = !allPeople; drawPeople(); $('people').querySelector('button').focus(); }});
+  $('people').replaceChildren(el('div', {}, ...groups.map(side)), ...(more > 0 ? [button] : []));
 }
 
 // "5M" when that is the exact amount, every digit when it is not.
@@ -489,14 +577,14 @@ function drawWeek() {
 
 function showRows() {
   const find = $('find').value.trim().toLowerCase();
-  const list = inMonth(months[at]).filter(e => (!find || [e.item, e.category, e.note, e.paid, e.tag].join(' ').toLowerCase().includes(find)));
+  const list = inMonth(months[at]).filter(e => (!find || [e.item, e.category, e.note, e.paid, e.mark].join(' ').toLowerCase().includes(find)));
   const shown = showAll ? list : list.slice(0, 15);
   $('amountHead').textContent = `Amount, ${settings.currency}`;
   $('rows').replaceChildren(...shown.map(e => el('tr', {},
     el('td', {dir: 'auto'}, e.item, el('small', {className: 'narrow', textContent: e.category}), ...(e.note ? [el('small', {textContent: e.note})] : [])),
     el('td', {className: 'wide', textContent: e.category}),
     el('td', {}, daysText(e.day, e.last), el('small', {textContent: daysText(e.day, e.last, other())})),
-    el('td', {className: 'num'}, (e.rough ? 'about ' : '') + (e.income < 0 ? '−' : e.type === 'Expense' ? '' : '+') + full(e.amount), ...(e.tag ? [el('small', {textContent: e.tag})] : [])))));
+    el('td', {className: 'num'}, (e.rough ? 'about ' : '') + (e.income < 0 ? '−' : e.type === 'Expense' ? '' : '+') + full(e.amount), ...(e.mark ? [el('small', {textContent: e.mark})] : [])))));
   $('none').hidden = list.length > 0;
   $('more').hidden = shown.length === list.length;
   $('more').textContent = `Show all ${list.length} entries`;
