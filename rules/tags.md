@@ -1,10 +1,11 @@
 ## Tags
 
-- Every new entry gets one tag, never two. All rows of a split get the same one.
-- Take it only from the user's words: "dinner with Mom" is Family, "learning: book 300" is Learning. Without such words, use the tag with "For now" checked, else the one with "Default" checked, else none. Never ask. Show it in the reply, so that "no, work" fixes it. A line above a list sets it for all.
-- "Tag everything Shiraz until the trip is over": add the tag if it is new, and check its "For now". "The trip is over": clear that box.
-- Add other tags only when asked. A new default changes no saved entry.
-- In answers, entries without a tag are "No tag", so the parts add up to the whole. A trip cost what its tag "Spent" over all months.
+- One tag per new entry, the same on all rows of a split. Never ask. Show it, so "no, work" fixes it. A line above a list sets it for all.
+- The first that fits: one the user names ("learning: book 300"); for a refund or forgiven debt, that of the purchase, even if none; the one with "For now" checked; who or what it was for; the one with "Default" checked; none.
+- Family members are Family, other named people Friends, "from work" Work, if the book has that tag.
+- "Tag everything Shiraz until the trip is over": add it if new, and check "For now". "The trip is over": clear it.
+- Add others only when asked. A new default changes no saved entry.
+- In answers, entries without a tag are "No tag". A trip cost its tag's "Spent" over all months.
 
 ---
 
