@@ -5,10 +5,14 @@ Tell Claude what you spent. It keeps a clean record in your own Notion, answers 
 - **Log by typing, by voice or with a receipt photo:** "taxi 12, groceries 64, and I got my salary, 3,100"
 - **Your own categories and settings:** "Add category Pets", "rename Fun to Entertainment", "start my week on Saturday". They live in two Notion tables, so you can also edit them there.
 - **Persian and Gregorian calendars:** choose which one your months follow. Dates show in both.
-- **Clean data:** a script checks every entry before it is saved. A wrong category, a missing amount or a future date is stopped. An unusually large amount needs your OK.
+- **Clean data:** on your computer, a script checks every entry before it is saved. A wrong category, a missing amount or a future date is stopped. An unusually large amount needs your OK.
+- **True totals:** a refund lowers what you spent, and cash you take out or lend is not counted as spending. When days are missing, Claude and the dashboard say so.
+- **Rough amounts:** "I spent about 200 this week, mostly on food" is saved and marked as rough.
 - **Ask anything:** "How much did I spend on eating out since October?"
 - **Monthly report:** what changed, what stands out, and suggestions based on your own numbers.
 - **Dashboard:** a private page that reads your Notion each time you open it.
+
+This project is free. Claude and Notion have their own plans: see [Claude's](https://claude.com/pricing) and [Notion's](https://www.notion.com/pricing).
 
 Your data stays in your Notion. This repository holds no personal data, and your settings file is ignored by git.
 
@@ -16,7 +20,9 @@ Your data stays in your Notion. This repository holds no personal data, and your
 
 ## Set up
 
-You need [Claude Code](https://claude.com/claude-code), Python 3.9 or later, and a Notion account.
+You need a computer once, for the setup. After that you can log from your phone too.
+
+On the computer you need [Claude Code](https://claude.com/claude-code), Python 3.9 or later, and a Notion account.
 
 1. In claude.ai, open Settings, then Connectors, and connect **Notion**.
 2. Clone this repository and start Claude Code in it:
@@ -29,12 +35,17 @@ You need [Claude Code](https://claude.com/claude-code), Python 3.9 or later, and
 
 3. Type `/setup`. Claude asks for your currency, calendar, time zone and categories, then creates the databases, or links ones you already have.
 
+**Already set up?** Get the new version with `git pull`, then type `/setup` again. It offers one update, asks before it adds anything, and changes no saved entry.
+
 ## Use
 
 | Say | What happens |
 |---|---|
 | "Lunch 14, paid by card" | Saves the entry |
 | "Change the last taxi to 15" | Fixes it |
+| "Sara paid me back 11 for dinner" | Saves a refund, so you spent less on eating out |
+| "I took 100 out in cash", "I lent Ali 50" | Saves it without counting it as spending |
+| "I spent about 200 this week, mostly on food" | Saves a rough amount, then asks once how it splits |
 | A photo of a receipt and "add this" | Saves the total, with the shop and date |
 | "Set a limit of 300 for eating out" | Saves a monthly limit |
 | "Add category Pets", "rename Fun to Entertainment" | Changes your categories, on old entries too |
@@ -45,7 +56,23 @@ You need [Claude Code](https://claude.com/claude-code), Python 3.9 or later, and
 
 ### On your phone
 
-Setup puts the same rules on your Notion page. In the Claude app, with Notion connected, say: "Follow the rules on my My Finance page and add lunch, 14." The checking script does not run there, so run `/check-data` now and then.
+Setup writes the rules on your Notion page and ends with a short text. In the Claude app, make a project called "Money", paste the text into its instructions, and log in that project. This is needed once.
+
+No script checks entries on the phone. Claude goes through the list on your Notion page instead, and can miss something. Say "check this month" now and then, on the phone or the computer.
+
+### A second book, such as a shop
+
+Keep a shop apart from your own money. Clone this repository again into another folder and run `/setup` there:
+
+```sh
+git clone https://github.com/MohammadSalim13/personal-ai-accountant.git my-shop
+```
+
+Setup asks for the book's name and what belongs in it. The shop then has its own Notion page, phone project and dashboard.
+
+You can paste one mixed list into the shop's book. Claude saves the shop's entries and gives you the private ones back as text, to paste into your own book. One chat cannot save to both.
+
+For an accountant, share only the shop's Notion page. Notion can also export the entries as CSV.
 
 ## How it works
 
