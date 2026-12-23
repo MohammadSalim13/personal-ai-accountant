@@ -80,6 +80,7 @@ td small{display:block;color:var(--soft);font-size:13px}
   <p id="lead" class="soft">This takes a few seconds. If Claude asks for permission to use Notion, allow it.</p>
   <button id="retry" hidden style="margin-top:20px">Try again</button>
   <dl id="figures"></dl>
+  <p id="aside" class="soft" style="margin-top:16px" hidden></p>
 </header>
 
 <main id="main" hidden>
@@ -118,7 +119,7 @@ const cfg = JSON.parse($('config').textContent);
 const MONTHS = 6, PAGE_CAP = 40, DAY = 864e5;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 let settings = {}, calendar = 'Gregorian', today = '', months = [], at = 0;
-let entries = [], names = new Map(), limits = new Map(), showAll = false;
+let entries = [], kinds = new Map(), limits = new Map(), showAll = false;
 // What is known: every entry from readFrom on has been read, and firstDay is set once the whole book has been.
 let book, readFrom, firstDay, empty;
 
@@ -152,12 +153,22 @@ const full = n => new Intl.NumberFormat('en', {minimumFractionDigits: Number.isI
 // The smallest round number that covers v and halves to a round number too.
 const roundUp = v => { const unit = 10 ** Math.floor(Math.log10(v || 1)); return unit * [1, 2, 3, 4, 5, 6, 8, 10].find(n => n * unit >= v); };
 const cents = n => Math.round(n * 100) / 100;
-const sum = list => cents(list.reduce((t, e) => t + e.amount, 0));
-const within = (start, end, type) => entries.filter(e => e.day >= start && e.day < end && (!type || e.type === type));
-const inMonth = (m, type) => within(m.start, m.end, type);
+const sum = (list, key) => cents(list.reduce((t, e) => t + e[key], 0));
+const within = (start, end) => entries.filter(e => e.day >= start && e.day < end);
+const inMonth = m => within(m.start, m.end);
 // The first `days` days of a month.
 const firstDays = (m, days) => ({name: m.name, start: m.start, end: shift(m.start, Math.min(days, m.days))});
-const byCategory = list => list.reduce((map, e) => map.set(e.category, cents((map.get(e.category) || 0) + e.amount)), new Map());
+const byCategory = (list, key) => list.reduce((map, e) => e[key] ? map.set(e.category, cents((map.get(e.category) || 0) + e[key])) : map, new Map());
+
+// Every entry changes one total: spent, money in, or neither when its category is not counted.
+// A refund lowers what was spent, or money in when the category is only for income.
+function entry(e, {income, skip} = {}) {
+  const amount = e.type === 'Expense' ? e.amount : -e.amount, lowersIncome = income && e.type === 'Refund', isIncome = e.type === 'Income' || lowersIncome;
+  return {...e, tag: skip ? 'Not counted' : e.type === 'Refund' ? 'Refund' : '',
+    aside: skip ? amount : 0,
+    spent: skip || isIncome ? 0 : amount,
+    income: skip || !isIncome ? 0 : lowersIncome ? -e.amount : e.amount};
+}
 
 // Three or more full days in a row without entries. Today counts only once it is over. scripts/periods.py has the same rule.
 function findEmpty() {
@@ -187,7 +198,7 @@ function missing(p) {
 function compare(now, past, amount, before) {
   const lacks = missing(now);
   if (lacks) return lacks;
-  if (past.start < readFrom) return `${past.name} is not fully read, so there is no comparison.`;
+  if (past.start < readFrom) return `${past.whole} is not fully read, so there is no comparison.`;
   if (startsLate(past)) return firstText();
   if (missing(past)) return `Entries are missing in ${past.name}, so there is no comparison.`;
   if (!(before > 0)) return `Nothing was spent in ${past.name}, so there is no comparison.`;
@@ -267,6 +278,8 @@ async function readMonths(answer) {
   show();
 }
 
+// A checkbox that is missing, as in a book from before it existed, means no.
+const yes = v => v === true || v === 'true' || v === '__YES__';
 const idOf = link => String(link || '').replaceAll('-', '').match(/[0-9a-f]{32}/i)?.[0].toLowerCase();
 
 function useRow(r) {
@@ -276,21 +289,24 @@ function useRow(r) {
   const day = (r['date:Date:start'] || '').slice(0, 10), amount = Number(r.Amount);
   if (day > book.oldest) book.sorted = false;
   if (day) book.oldest = day;
-  if (!day || !(amount > 0) || !['Expense', 'Income'].includes(r.Type)) { book.broken++; return; }
-  entries.push({item: r.Item || 'No name', amount, type: r.Type, category: names.get(idOf(r.Category)) || 'No category', day, paid: r['Paid with'] || '', note: r.Note || ''});
+  if (!day || !(amount > 0) || !['Expense', 'Income', 'Refund'].includes(r.Type)) { book.broken++; return; }
+  const kind = kinds.get(idOf(r.Category));
+  entries.push(entry({item: r.Item || 'No name', amount, type: r.Type, category: kind?.name || 'No category', day, paid: r['Paid with'] || '', note: r.Note || ''}, kind));
 }
 
 function sample() {
   useSettings({Currency: 'USD', Calendar: 'Gregorian', 'Week starts on': 'Monday'});
   readFrom = '';
   limits = new Map([['Eating out', 330], ['Groceries', 600], ['Fun', 80]]);
-  const kinds = [['Supermarket', 'Groceries', 64, 4], ['Lunch', 'Eating out', 17, 2], ['Taxi', 'Transport', 12, 3], ['Coffee', 'Eating out', 5, 2], ['Pharmacy', 'Health', 23, 13], ['Cinema', 'Fun', 28, 9]];
+  const usual = [['Supermarket', 'Groceries', 64, 4], ['Lunch', 'Eating out', 17, 2], ['Taxi', 'Transport', 12, 3], ['Coffee', 'Eating out', 5, 2], ['Pharmacy', 'Health', 23, 13], ['Cinema', 'Fun', 28, 9]];
   const monthly = [[1, 'Salary', 'Salary', 3100, 'Income'], [3, 'Rent', 'Home and rent', 980], [6, 'Phone plan', 'Bills', 35], [9, 'Music', 'Subscriptions', 11]];
   entries = [];
   for (let i = 0; i < 200; i++) {
     const day = shift(today, -i), date = parts(day, 'Gregorian').day;
-    const add = (item, category, amount, type = 'Expense') => entries.push({item, category, amount, type, day, paid: 'Card', note: ''});
-    kinds.forEach(([item, category, base, every], k) => { if ((i + k) % every === 0) add(item, category, Math.round(base * (0.7 + (i * 5 + k * 3) % 7 / 10))); });
+    const add = (item, category, amount, type = 'Expense') => entries.push(entry({item, category, amount, type, day, paid: 'Card', note: ''}, {skip: category === 'Cash withdrawal'}));
+    usual.forEach(([item, category, base, every], k) => { if ((i + k) % every === 0) add(item, category, Math.round(base * (0.7 + (i * 5 + k * 3) % 7 / 10))); });
+    if (i % 30 === 0) add('Sara paid her share of dinner', 'Eating out', 11, 'Refund');
+    if (i % 30 === 1) add('Cash machine', 'Cash withdrawal', 100);
     for (const [on, item, category, amount, type] of monthly) if (on === date) add(item, category, amount, type);
   }
 }
@@ -315,7 +331,7 @@ async function load() {
     // One call first and alone, so Claude asks for permission only once.
     useSettings((await query(mcp, {mode: 'view', view_url: cfg.settings_view, page_size: 1})).results[0]);
     const [categories, newest] = await Promise.all([query(mcp, {mode: 'view', view_url: cfg.categories_view, page_size: 100}), readPage()]);
-    names = new Map(categories.results.map(c => [idOf(c.url), c.Name]));
+    kinds = new Map(categories.results.map(c => [idOf(c.url), {name: c.Name, income: yes(c['Income only']), skip: yes(c['Not counted'])}]));
     limits = new Map(categories.results.filter(c => c['Monthly limit'] > 0).map(c => [c.Name, c['Monthly limit']]));
     chooseCalendar(calendar);
     await readMonths(newest);
@@ -355,10 +371,11 @@ function show() {
   empty = findEmpty();
   const month = months[at], before = months[at - 1], current = at === MONTHS - 1;
   const lastDay = current ? gap(month.start, today) + 1 : month.days;
-  const list = inMonth(month), spent = inMonth(month, 'Expense'), out = sum(spent), income = sum(inMonth(month, 'Income'));
+  const list = inMonth(month), out = sum(list, 'spent'), income = sum(list, 'income');
   const now = firstDays(month, lastDay), past = before && firstDays(before, current ? lastDay : before.days);
-  const pastSpent = past && !missing(now) && !missing(past) ? within(past.start, past.end, 'Expense') : [];
+  const pastSpent = past && !missing(now) && !missing(past) ? within(past.start, past.end) : [];
   now.name = `in ${month.name}`;
+  if (past) past.whole = before.name;
   if (current && past) past.name = `the same days in ${before.name}`;
 
   $('month').replaceChildren(`${month.name} ${month.year}`, el('small', {textContent: `${dayText(month.start, other())} to ${dayText(shift(month.end, -1), other())}`}));
@@ -368,21 +385,25 @@ function show() {
   // Nothing to add up is not the same as zero, so such a month has no figures, bars or charts.
   const unread = month.start < readFrom, blank = unread || !list.length;
   $('charts').hidden = $('where').hidden = $('list').hidden = blank;
-  $('title').textContent = unread ? 'Not fully read' : blank ? `No entries in ${month.name}${current ? ' yet' : ''}` : out ? `You spent ${short(out)} ${settings.currency} in ${month.name}` : `Nothing spent in ${month.name}${current ? ' yet' : ''}`;
+  $('title').textContent = unread ? 'Not fully read' : blank ? `No entries in ${month.name}${current ? ' yet' : ''}` : out < 0 ? `${short(-out)} ${settings.currency} more came back than you spent in ${month.name}` : out ? `You spent ${short(out)} ${settings.currency} in ${month.name}` : `Nothing spent in ${month.name}${current ? ' yet' : ''}`;
   $('lead').textContent = unread ? `Only part of ${month.name} has been read from Notion, so there is no total.`
     : blank ? missing(now)
-    : past ? compare(now, past, out, sum(pastSpent)) : `${missing(now)} This is the oldest month shown, so there is no comparison.`.trim();
+    : past ? compare(now, past, out, sum(pastSpent, 'spent')) : `${missing(now)} This is the oldest month shown, so there is no comparison.`.trim();
   $('figures').replaceChildren(...(blank ? [] : [['Spent', out], ['Money in', income], ['Left over', cents(income - out)], ['Average a day', Math.round(out / lastDay)], ['Entries', list.length]])
     .map(([k, v]) => el('div', {}, el('dt', {textContent: k}), el('dd', {textContent: full(v)}))));
+  $('aside').textContent = blank ? '' : asideText(byCategory(list, 'aside'));
+  $('aside').hidden = !$('aside').textContent;
 
   drawCharts();
 
-  const cats = [...byCategory(spent)].sort((a, b) => b[1] - a[1]), old = byCategory(pastSpent);
+  const cats = [...byCategory(list, 'spent')].sort((a, b) => b[1] - a[1]), old = byCategory(pastSpent, 'spent');
+  // Shares are of what was spent, so a category where more came back than went out does not push the others over 100%.
+  const spending = cats.reduce((t, [, v]) => t + Math.max(0, v), 0);
   const top = Math.max(1, ...cats.map(([name, v]) => Math.max(v, limits.get(name) || 0)));
-  $('whereTitle').textContent = cats.length ? `${cats[0][0]} took the most: ${Math.round(cats[0][1] / out * 100)}% of spending` : 'No spending to break down';
+  $('whereTitle').textContent = spending ? `${cats[0][0]} took the most: ${Math.round(cats[0][1] / spending * 100)}% of spending` : 'No spending to break down';
   $('whereLead').textContent = !cats.length ? '' : limits.size ? 'The red line marks a category’s monthly limit.' : 'Tell Claude a monthly limit for a category to see it here.';
   $('cats').replaceChildren(...cats.map(([name, v]) => {
-    const limit = limits.get(name), was = old.get(name) || 0, track = el('div', {className: 'track'}, el('i', {style: `width:${v / top * 100}%`}));
+    const limit = limits.get(name), was = old.get(name) || 0, track = el('div', {className: 'track'}, ...(v > 0 ? [el('i', {style: `width:${v / top * 100}%`})] : []));
     if (limit) track.append(el('u', {style: `left:calc(${limit / top * 100}% - 2px)`}));
     const side = el('div', {className: 'num'}, el('b', {textContent: short(v)}));
     if (limit) side.append(el('small', {className: v > limit ? 'over' : '', textContent: v > limit ? `${short(v - limit)} over the limit` : `${short(limit - v)} left of ${short(limit)}`}));
@@ -394,39 +415,53 @@ function show() {
     if (m.start < readFrom) return {name: m.name, lacks: 'Not fully read'};
     if (!inMonth(m).length) return {name: m.name, lacks: firstDay >= m.end ? 'Before your first entry' : 'No entries'};
     const days = emptyIn(m).reduce((t, g) => t + g.days, 0);
-    return {name: m.name, in: sum(inMonth(m, 'Income')), out: sum(inMonth(m, 'Expense')), but: startsLate(m) ? `From ${dayText(firstDay)}` : days ? `No entries for ${days} days` : ''};
+    return {name: m.name, in: sum(inMonth(m), 'income'), out: sum(inMonth(m), 'spent'), but: startsLate(m) ? `From ${dayText(firstDay)}` : days ? `No entries for ${days} days` : ''};
   });
   const most = Math.max(1, ...all.flatMap(x => x.lacks ? [] : [x.in, x.out]));
   $('months').replaceChildren(...all.map(x => x.lacks ? el('div', {}, el('b', {textContent: x.name}), el('small', {textContent: x.lacks})) : el('div', {}, el('b', {textContent: x.name}),
-    el('i', {className: 'in', style: `width:${x.in / most * 100}%`}), el('span', {textContent: `${short(x.in)} in`}),
-    el('i', {className: 'out', style: `width:${x.out / most * 100}%`}), el('span', {textContent: `${short(x.out)} spent`}), el('small', {textContent: x.but}))));
+    el('i', {className: 'in', style: `width:${Math.max(0, x.in) / most * 100}%`}), el('span', {textContent: `${short(x.in)} in`}),
+    el('i', {className: 'out', style: `width:${Math.max(0, x.out) / most * 100}%`}), el('span', {textContent: `${short(x.out)} spent`}), el('small', {textContent: x.but}))));
   drawWeek();
   showRows();
 }
 
+// "5M" when that is the exact amount, every digit when it is not.
+const tidy = n => { const unit = [1e9, 1e6, 1e3].find(u => n >= u && n >= 10000); return unit && n % (unit / 10) === 0 ? short(n) : full(n); };
+
+// Money that only moved. Each category is netted by itself: cash taken out and a loan received must not hide each other.
+function asideText(map) {
+  const all = [...map], went = all.filter(([, v]) => v > 0), came = all.filter(([, v]) => v < 0);
+  const say = (list, words) => {
+    const total = tidy(cents(list.reduce((t, [, v]) => t + Math.abs(v), 0))), detail = list.map(([name, v]) => list.length > 1 ? `${name} ${tidy(Math.abs(v))}` : name).join(', ');
+    return list.length ? [`${total}${words} (${detail})`] : [];
+  };
+  const text = [...say(went, came.length ? ' went out' : ''), ...say(came, ' came in')].join(', ');
+  return text && `Not counted: ${text}`;
+}
+
 function drawWeek() {
   const start = shift(today, -((new Date(time(today)).getUTCDay() - settings.week + 7) % 7)), done = gap(start, today) + 1;
-  const days = Array.from({length: 7}, (_, i) => { const day = shift(start, i); return {day, total: sum(within(day, shift(day, 1), 'Expense'))}; });
+  const days = Array.from({length: 7}, (_, i) => { const day = shift(start, i); return {day, total: sum(within(day, shift(day, 1)), 'spent')}; });
   const total = cents(days.reduce((t, d) => t + d.total, 0)), most = Math.max(1, ...days.map(d => d.total));
-  const now = {name: 'this week', start, end: shift(today, 1)}, past = {name: 'the same days last week', start: shift(start, -7), end: shift(start, done - 7)};
+  const now = {name: 'this week', start, end: shift(today, 1)}, past = {name: 'the same days last week', whole: 'Last week', start: shift(start, -7), end: shift(start, done - 7)};
   const unread = start < readFrom, none = !within(start, now.end).length;
   $('week').hidden = unread || none;
   $('weekTitle').textContent = unread ? 'This week: not fully read' : none ? 'No entries this week yet' : `This week: ${short(total)} ${settings.currency}`;
-  $('weekLead').textContent = unread ? '' : `From ${dayText(start)}. ${none ? missing(now) : compare(now, past, total, sum(within(past.start, past.end, 'Expense')))}`;
-  $('week').replaceChildren(...days.map(d => el('div', {title: `${dayText(d.day)}: ${within(d.day, shift(d.day, 1)).length ? full(d.total) : 'no entries'}`}, d.total ? short(d.total) : '', el('i', {style: `height:${d.total / most * 90}px`}),
+  $('weekLead').textContent = unread ? '' : `From ${dayText(start)}. ${none ? missing(now) : compare(now, past, total, sum(within(past.start, past.end), 'spent'))}`;
+  $('week').replaceChildren(...days.map(d => el('div', {title: `${dayText(d.day)}: ${within(d.day, shift(d.day, 1)).length ? full(d.total) : 'no entries'}`}, d.total ? short(d.total) : '', el('i', {style: `height:${Math.max(0, d.total) / most * 90}px`}),
     el('span', {className: d.day === today ? 'now' : '', textContent: WEEKDAYS[new Date(time(d.day)).getUTCDay()].slice(0, 3)}))));
 }
 
 function showRows() {
   const find = $('find').value.trim().toLowerCase();
-  const list = inMonth(months[at]).filter(e => (!find || [e.item, e.category, e.note, e.paid].join(' ').toLowerCase().includes(find)));
+  const list = inMonth(months[at]).filter(e => (!find || [e.item, e.category, e.note, e.paid, e.tag].join(' ').toLowerCase().includes(find)));
   const shown = showAll ? list : list.slice(0, 15);
   $('amountHead').textContent = `Amount, ${settings.currency}`;
   $('rows').replaceChildren(...shown.map(e => el('tr', {},
     el('td', {dir: 'auto'}, e.item, ...(e.note ? [el('small', {textContent: e.note})] : [])),
     el('td', {className: 'wide', textContent: e.category}),
     el('td', {}, dayText(e.day), el('small', {textContent: dayText(e.day, other())})),
-    el('td', {className: 'num', textContent: (e.type === 'Income' ? '+' : '') + full(e.amount)}))));
+    el('td', {className: 'num'}, (e.income < 0 ? '−' : e.type === 'Expense' ? '' : '+') + full(e.amount), ...(e.tag ? [el('small', {textContent: e.tag})] : [])))));
   $('none').hidden = list.length > 0;
   $('more').hidden = shown.length === list.length;
   $('more').textContent = `Show all ${list.length} entries`;
@@ -436,34 +471,36 @@ let hover = null;
 function drawCharts() {
   if (!$('pace').clientWidth) return; // hidden: there is nothing to draw, and the observer calls again when it shows
   const month = months[at], before = months[at - 1], current = at === MONTHS - 1, days = month.days, lastDay = current ? gap(month.start, today) + 1 : days;
-  const perDay = m => { const a = Array(32).fill(0); if (m) for (const e of inMonth(m, 'Expense')) a[gap(m.start, e.day) + 1] += e.amount; return a; };
-  const running = a => a.reduce((r, v, i) => (r[i] = (r[i - 1] || 0) + v, r), []);
+  const perDay = m => { const a = Array(32).fill(0); if (m) for (const e of inMonth(m)) a[gap(m.start, e.day) + 1] += e.spent; return a.map(cents); };
+  const running = a => a.reduce((r, v, i) => (r[i] = cents((r[i - 1] || 0) + v), r), []);
   const now = perDay(month), nowSum = running(now), oldSum = running(perDay(before)), hasPast = oldSum[31] > 0 && !missing(before), oldDays = Math.min(days, before?.days || 0);
   const width = $('pace').clientWidth, left = 46, right = 12, step = (width - left - right) / days, x = d => left + (d - 0.5) * step;
   const day = Math.min(hover || lastDay, days);
 
-  const frame = (node, height, top) => {
-    const base = height - 24, y = v => base - v / (top || 1) * (base - 22);
+  // Refunds can take a day, or the first days of a month, below zero.
+  const frame = (node, height, top, low) => {
+    const base = height - 24, y = v => base - (v - low) / (top - low || 1) * (base - 22);
     node.setAttribute('viewBox', `0 0 ${width} ${height}`);
     node.replaceChildren();
-    for (const v of [0, top / 2, top]) node.append(svg('line', {x1: left, x2: width - right, y1: y(v), y2: y(v), stroke: 'var(--line)'}), svg('text', {x: left - 8, y: y(v) + 4, 'text-anchor': 'end'}, short(v)));
+    for (const v of [0, top, top / 2, low].reduce((kept, v) => kept.every(k => Math.abs(y(k) - y(v)) > 16) ? [...kept, v] : kept, [])) node.append(svg('line', {x1: left, x2: width - right, y1: y(v), y2: y(v), stroke: 'var(--line)'}), svg('text', {x: left - 8, y: y(v) + 4, 'text-anchor': 'end'}, short(v)));
     for (const d of [1, 5, 10, 15, 20, 25, days]) if (d === days || d < days - 1) node.append(svg('text', {x: x(d), y: height - 6, 'text-anchor': 'middle'}, d));
     node.append(svg('line', {x1: x(day), x2: x(day), y1: 14, y2: base, stroke: 'var(--past)'}));
-    return {y, base};
+    return {y};
   };
 
-  const top = roundUp(Math.max(nowSum[lastDay], hasPast ? oldSum[oldDays] : 0)), {y, base} = frame($('pace'), 260, top);
+  const reach = [0, ...nowSum.slice(0, lastDay + 1), ...(hasPast ? oldSum.slice(0, oldDays + 1) : [])], ends = list => { const most = Math.max(...list), least = Math.min(...list); return [most || !least ? roundUp(most) : 0, least < 0 ? -roundUp(-least) : 0]; };
+  const {y} = frame($('pace'), 260, ...ends(reach));
   const path = (a, end) => Array.from({length: end}, (_, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)} ${y(a[i + 1]).toFixed(1)}`).join('');
   if (hasPast) $('pace').append(svg('path', {d: path(oldSum, oldDays), fill: 'none', stroke: 'var(--past)', 'stroke-width': 2, 'stroke-linejoin': 'round'}));
   $('pace').append(
-    svg('path', {d: `${path(nowSum, lastDay)}L${x(lastDay)} ${base}L${x(1)} ${base}Z`, fill: 'var(--sky)', opacity: 0.12}),
+    svg('path', {d: `${path(nowSum, lastDay)}L${x(lastDay)} ${y(0)}L${x(1)} ${y(0)}Z`, fill: 'var(--sky)', opacity: 0.12}),
     svg('path', {d: path(nowSum, lastDay), fill: 'none', stroke: 'var(--sky)', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
   if (day <= lastDay) $('pace').append(svg('circle', {cx: x(day), cy: y(nowSum[day]), r: 6, fill: 'var(--pink)', stroke: 'var(--sea)', 'stroke-width': 2}));
 
-  const bars = frame($('days'), 150, roundUp(Math.max(...now)));
+  const bars = frame($('days'), 150, ...ends(now)), zero = bars.y(0);
   for (let d = 1; d <= days; d++) if (now[d]) {
-    const w = Math.min(24, step - 2), h = Math.max(2, bars.base - bars.y(now[d])), r = Math.min(4, w / 2, h);
-    $('days').append(svg('path', {d: `M${x(d) - w / 2} ${bars.base}v${r - h}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}v${h - r}z`, fill: d === day ? 'var(--pink)' : 'var(--sky)'}));
+    const w = Math.min(24, step - 2), h = Math.max(2, Math.abs(zero - bars.y(now[d]))), r = Math.min(4, w / 2, h), up = now[d] > 0 ? -1 : 1;
+    $('days').append(svg('path', {d: `M${x(d) - w / 2} ${zero}v${up * (h - r)}q0 ${up * r} ${r} ${up * r}h${w - 2 * r}q${r} 0 ${r} ${-up * r}v${-up * (h - r)}z`, fill: d === day ? 'var(--pink)' : 'var(--sky)'}));
   }
 
   const date = shift(month.start, day - 1), when = `${dayText(date)} (${dayText(date, other())})`;
