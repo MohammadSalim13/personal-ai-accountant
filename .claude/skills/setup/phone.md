@@ -12,6 +12,15 @@ Under the databases, write these parts. When you update an older page, replace t
    - `rules/wallets.md` if the book has wallets
    - `rules/tags.md` if it has tags
    - `rules/second-book.md` if `purpose` is set
+
+   End with this part, because the phone has no `preferences` skill:
+
+   ```text
+   ## Categories and settings
+
+   - "Add category Pets", "rename Fun to Entertainment" or "limit eating out to 5 million" changes a row in the Categories table. A rename reaches every entry, so never add a second row for it. Before you remove a category, ask where its entries should go.
+   - "Start my week on Saturday" or "use the Gregorian calendar" changes the one row in Settings, and reports follow it. Before you change the currency, offer to convert all saved entries and limits.
+   ```
 3. **"Persian months"**: only if the calendar is Persian. The output of `python3 scripts/periods.py months`. In Farvardin, replace it, so that it always holds this year and the next.
 
 ## The text to paste
