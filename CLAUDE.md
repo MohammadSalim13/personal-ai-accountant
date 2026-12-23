@@ -44,6 +44,8 @@ For what was spent or came in, start from the "Totals" query in `.claude/skills/
 
 `Category` in Expenses is a link. Group by it, then replace the link with the name from the config.
 
+Without wallets, "What is left?" is money in minus spending this month. Give no amount per day: this book does not know what is in hand.
+
 Say which dates the answer covers. When an unfinished month is compared with an earlier one, compare the same number of days.
 
 ## The query allowance
