@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <title>My money</title>
-<meta name="claude:search" content="A personal finance dashboard. It reads an expense log from the viewer's own Notion each time it opens, and shows one month at a time: money spent, income, what is left, the balance of each wallet, spending by category with budgets, who owes whom, the pace against the month before, spending by day, the current week, six months side by side, and a searchable list of entries. Months follow the Persian or the Gregorian calendar. Dark blue with a light blue band. Also known as an expense tracker, spending report or budget dashboard.">
+<meta name="claude:search" content="A personal finance dashboard. It reads an expense log from the viewer's own Notion each time it opens, and shows one month at a time: money spent, income, what is left, the balance of each wallet, spending by category or tag with budgets, who owes whom, the pace against the month before, spending by day, the current week, six months side by side, and a searchable list of entries. Months follow the Persian or the Gregorian calendar. Dark blue with a light blue band. Also known as an expense tracker, spending report or budget dashboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap">
 <script id="config" type="application/json">{"connector":"Notion","expenses_view":"","categories_view":"","settings_view":""}</script>
@@ -36,13 +36,22 @@ svg text{fill:var(--soft);font-size:13px}
 .read{min-height:3em;color:var(--soft);font-size:15px}
 #where{background:var(--sky);color:var(--sea)}
 #where .soft{color:#0a2540d9}
-.cat{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) minmax(0,11em);gap:4px 16px;align-items:center;padding:9px 0}
+.cat{display:grid;grid-template-columns:minmax(0,10rem) minmax(0,1fr) minmax(0,11rem);gap:4px 16px;align-items:center;padding:9px 0}
 .track{position:relative;height:18px}
 .track i{position:absolute;inset:0 auto 0 0;background:var(--sea);border-radius:0 4px 4px 0;min-width:2px}
 .track u{position:absolute;top:-4px;bottom:-4px;width:3px;background:#a3003f;box-shadow:0 0 0 2px var(--sky)}
 .track .rough{background:#0a254026;border:2px dashed var(--sea);border-inline-start:0}
 .cat small{display:block;font-size:13px;line-height:1.35}
 .cat .over{color:#8c0036;font-weight:600}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:start}
+.top>div{flex:1 1 20em}.top .switch{margin:0}
+#where :focus-visible{outline-color:var(--sea)}
+#where .switch button{border-color:var(--sea)}#where .switch [aria-pressed=true]{background:var(--sea);color:var(--ink)}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+summary>:first-child::before{content:"";display:inline-block;margin-inline-end:8px;border:5px solid transparent;border-inline-start:7px solid;border-inline-end:0}
+[open]>summary>:first-child::before{transform:rotate(90deg)}
+.parts{list-style:none;margin:0 0 10px;padding:0;font-size:15px}
+.parts li{padding:4px 0}.parts .track{height:8px}.parts span:first-child{padding-inline-start:15px}
 .num{text-align:end;font-variant-numeric:tabular-nums}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:16px 0 40px;text-align:center;font-size:14px}
 .week div{display:flex;flex-direction:column;justify-content:flex-end;height:150px}
@@ -61,7 +70,7 @@ svg text{fill:var(--soft);font-size:13px}
 .debts{list-style:none;margin:8px 0 0;padding:0}
 .debts li{display:flex;gap:4px 16px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 .debts small{display:block;color:var(--soft);font-size:13px}
-#people>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:24px clamp(28px,6vw,72px)}
+#people>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:24px clamp(28px,6vw,72px)}
 #people button{margin-top:12px}
 #list{background:var(--deep)}
 #list header{padding:0;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:12px}
@@ -99,8 +108,10 @@ td small{display:block;color:var(--soft);font-size:13px}
 
 <main id="main" hidden>
   <section id="where">
-    <h2 id="whereTitle"></h2>
-    <p class="soft" id="whereLead"></p>
+    <div class="top">
+      <div><h2 id="whereTitle"></h2><p class="soft" id="whereLead"></p></div>
+      <span class="switch" role="group" aria-label="Group spending by" id="by" hidden><button id="category">Category</button><button id="tag">Tag</button></span>
+    </div>
     <div id="cats" style="margin-top:12px"></div>
   </section>
   <section id="people" aria-label="Who owes whom" hidden></section>
@@ -143,6 +154,9 @@ let book, readFrom, firstDay, empty;
 let loans, people = new Map(), allPeople = false;
 // What each wallet had on the day it was counted. Only in a book that uses them.
 let wallets = [], allWallets = false;
+// Tags group spending across categories. Only in a book that uses them.
+const NO_TAG = 'No tag';
+let tags = new Map(), grouping = 'category';
 
 // Dates stay 'YYYY-MM-DD' text and are only ever read as UTC, so no time zone can move an entry to another day.
 const time = day => Date.parse(day + 'T00:00:00Z');
@@ -185,7 +199,8 @@ const DASHED = 'A dashed bar includes a rough amount.';
 const inMonth = m => within(m.start, m.end);
 // The first `days` days of a month.
 const firstDays = (m, days) => ({name: m.name, start: m.start, end: shift(m.start, Math.min(days, m.days))});
-const byCategory = (list, key) => list.reduce((map, e) => e[key] ? map.set(e.category, cents((map.get(e.category) || 0) + e[key])) : map, new Map());
+const groups = (list, key, by = 'category') => list.reduce((map, e) => e[key] ? map.set(e[by], cents((map.get(e[by]) || 0) + e[key])) : map, new Map());
+const largest = map => [...map].sort((a, b) => b[1] - a[1]);
 
 // Every entry changes one total: spent, money in, or neither when its category is not counted.
 // A refund lowers what was spent, or money in when the category is only for income. moved is what it does to a wallet.
@@ -369,7 +384,7 @@ function useRow(r) {
   if (day) book.oldest = day;
   if (!day || !(amount > 0) || !['Expense', 'Income', 'Refund'].includes(r.Type)) { book.broken++; return; }
   const kind = kinds.get(idOf(r.Category));
-  entries.push(entry({item: r.Item || 'No name', amount, type: r.Type, category: kind?.name || 'No category', day, rough, last: rough && end > day ? end : day, wallet: idOf(r.Wallet), paid: wallets.find(w => w.id === idOf(r.Wallet))?.name || r['Paid with'] || '', note: r.Note || ''}, kind));
+  entries.push(entry({item: r.Item || 'No name', amount, type: r.Type, category: kind?.name || 'No category', day, rough, last: rough && end > day ? end : day, tag: tags.get(idOf(r.Tag)) || NO_TAG, wallet: idOf(r.Wallet), paid: wallets.find(w => w.id === idOf(r.Wallet))?.name || r['Paid with'] || '', note: r.Note || ''}, kind));
 }
 
 function sample() {
@@ -377,20 +392,22 @@ function sample() {
   readFrom = '';
   limits = new Map([['Eating out', 330], ['Groceries', 600], ['Fun', 80]]);
   const usual = [['Supermarket', 'Groceries', 64, 4], ['Lunch', 'Eating out', 17, 2], ['Taxi', 'Transport', 12, 3], ['Coffee', 'Eating out', 5, 2], ['Pharmacy', 'Health', 23, 13], ['Cinema', 'Fun', 28, 9]];
-  const monthly = [[1, 'Salary', 'Salary', 3100, 'Income'], [3, 'Rent', 'Home and rent', 980], [6, 'Phone plan', 'Bills', 35], [9, 'Music', 'Subscriptions', 11]];
+  const monthly = [[1, 'Salary', 'Salary', 3100, 'Income'], [3, 'Rent', 'Home and rent', 980], [6, 'Phone plan', 'Bills', 35], [9, 'Music', 'Subscriptions', 11], [12, 'Guitar lesson', 'Fun', 25]];
+  const tagOf = {Supermarket: 'Family', Rent: 'Family', Pharmacy: 'Family', Coffee: 'Friends', Cinema: 'Friends', 'Concert ticket': 'Friends', 'Sandwich and soda': 'Friends', 'Guitar lesson': 'Learning'};
+  tags = new Map(['Me', 'Family', 'Friends', 'Learning'].map(t => [t, t]));
   entries = [];
   loans = {done: true, rows: []};
   wallets = [{id: 'Card', name: 'Card', start: 2140, day: shift(today, -19)}, {id: 'Cash', name: 'Cash', start: 45, day: shift(today, -11)}];
   for (let i = 0; i < 200; i++) {
     const day = shift(today, -i), date = parts(day, 'Gregorian').day;
-    const add = (item, category, amount, type = 'Expense', note = '', wallet = 'Card') => entries.push(entry({item, category, amount, type, day, last: day, wallet, paid: wallet, note}, {skip: ['Between wallets', 'Lent or borrowed'].includes(category)}));
+    const add = (item, category, amount, type = 'Expense', note = '', wallet = 'Card') => entries.push(entry({item, category, amount, type, day, last: day, tag: tagOf[item] || (category === 'Lent or borrowed' ? 'Friends' : 'Me'), wallet, paid: wallet, note}, {skip: ['Between wallets', 'Lent or borrowed'].includes(category)}));
     const lend = (name, item, amount, type = 'Expense', note, wallet) => { add(item, 'Lent or borrowed', amount, type, note, wallet); loans.rows.push({day, name, amount: type === 'Expense' ? amount : -amount}); };
     usual.forEach(([item, category, base, every], k) => { if ((i + k) % every === 0) add(item, category, Math.round(base * (0.7 + (i * 5 + k * 3) % 7 / 10)), 'Expense', '', item === 'Coffee' ? 'Cash' : 'Card'); });
     if (i === 0) add('One dish sent back', 'Eating out', 11, 'Refund');
     if (i === 1) { add('Card to cash', 'Between wallets', 100); add('Card to cash', 'Between wallets', 100, 'Income', '', 'Cash'); lend('Sara', 'Sara gave 20', 20, 'Income', '', 'Cash'); }
     if (i === 2) { add('Sandwich and soda', 'Eating out', 33, 'Expense', 'Split 92'); lend('Ali', 'Ali, sandwich and soda', 28, 'Expense', 'Split 92'); lend('Sara', 'Sara, sandwich and soda', 31, 'Expense', 'Split 92'); }
     if (i === 8) { add('Concert ticket', 'Fun', 45, 'Expense', '', ''); lend('Reza', 'Reza paid for my ticket', 45, 'Income', '', ''); }
-    if (i === 3) entries.push(entry({item: 'Snacks', category: 'Eating out', amount: 40, type: 'Expense', day, last: shift(day, 2), rough: true, wallet: 'Card', paid: 'Card', note: '“maybe 40 on snacks since then”'}));
+    if (i === 3) entries.push(entry({item: 'Snacks', category: 'Eating out', amount: 40, type: 'Expense', day, last: shift(day, 2), rough: true, tag: 'Me', wallet: 'Card', paid: 'Card', note: '“maybe 40 on snacks since then”'}));
     for (const [on, item, category, amount, type] of monthly) if (on === date) add(item, category, amount, type);
   }
 }
@@ -404,6 +421,7 @@ async function load() {
   firstDay = '';
   loans = null;
   wallets = [];
+  tags = new Map();
   try {
     if (location.hash === '#demo') {
       sample();
@@ -413,10 +431,11 @@ async function load() {
     const mcp = await window.claude?.use('mcp');
     if (!mcp) return fail('This page can’t reach Notion here', 'Open it from claude.ai or the Claude app, signed in to the account that has Notion connected.');
     if (!cfg.expenses_view) return fail('This dashboard is not set up yet', 'In Claude Code, run the dashboard skill to publish a copy linked to your Notion.');
-    book = {mcp, view: cfg.expenses_view, props: ['Item', 'Amount', 'Type', 'Category', 'Date', 'Paid with', 'Note', 'Rough', ...(cfg.wallets_view ? ['Wallet'] : [])], count: 0, broken: 0, seen: new Set(), oldest: '9', sorted: true, lost: []};
+    book = {mcp, view: cfg.expenses_view, props: ['Item', 'Amount', 'Type', 'Category', 'Date', 'Paid with', 'Note', 'Rough', ...(cfg.wallets_view ? ['Wallet'] : []), ...(cfg.tags_view ? ['Tag'] : [])], count: 0, broken: 0, seen: new Set(), oldest: '9', sorted: true, lost: []};
     // One call first and alone, so Claude asks for permission only once.
     useSettings((await query({mode: 'view', view_url: cfg.settings_view, page_size: 1})).results[0]);
-    const [categories, newest, names, purses] = await Promise.all([query({mode: 'view', view_url: cfg.categories_view, page_size: 100}), readPage(book), readTable('People', cfg.people_view), readTable('Wallets', cfg.wallets_view)]);
+    const [categories, newest, names, purses, labels] = await Promise.all([query({mode: 'view', view_url: cfg.categories_view, page_size: 100}), readPage(book), readTable('People', cfg.people_view), readTable('Wallets', cfg.wallets_view), readTable('Tags', cfg.tags_view)]);
+    tags = new Map(labels.map(t => [idOf(t.url), t.Name || 'No name']));
     wallets = purses.map(w => ({id: idOf(w.url), name: w.Name || 'No name', start: Number(w['Start amount']) || 0, day: (w['date:Start day:start'] || '').slice(0, 10), main: yes(w.Default)})).sort((a, b) => b.main - a.main);
     people = new Map(names.map(p => [idOf(p.url), p.Name || 'No name']));
     if (people.size && cfg.loans_view) loans = {view: cfg.loans_view, props: ['Amount', 'Type', 'Date', 'Person', 'Rough'], rows: [], seen: new Set()};
@@ -489,26 +508,39 @@ function show() {
     : past ? compare(now, past, 'spent') : `${missing(now)} This is the oldest month shown, so there is no comparison.`.trim();
   $('figures').replaceChildren(...(blank ? [] : [['Spent', out, about(list, 'spent')], ['Money in', income, about(list, 'income')], ['Left over', cents(income - out), about(list, 'spent') || about(list, 'income')], ['Entries', list.length]])
     .map(([k, v, more = '']) => el('div', {}, el('dt', {textContent: k}), el('dd', {textContent: more + full(v)}))));
-  $('aside').textContent = blank ? '' : asideText(byCategory(list, 'aside'), about(list, 'aside'));
+  $('aside').textContent = blank ? '' : asideText(groups(list, 'aside'), about(list, 'aside'));
   $('aside').hidden = !$('aside').textContent;
 
   drawCharts();
 
-  const cats = [...byCategory(list, 'spent')].sort((a, b) => b[1] - a[1]), old = byCategory(pastSpent, 'spent');
+  const tagged = list.some(e => e.spent && e.tag !== NO_TAG), by = tagged ? grouping : 'category', inner = by === 'tag' ? 'category' : 'tag';
+  const cats = largest(groups(list, 'spent', by)), old = by === 'tag' ? new Map() : groups(pastSpent, 'spent');
+  const limitOf = name => by === 'tag' ? 0 : limits.get(name);
   // Shares are of what was spent, so a category where more came back than went out does not push the others over 100%.
   const first = cats.filter(([, v]) => v > 0).slice(0, 3), spending = cats.reduce((t, [, v]) => t + Math.max(0, v), 0);
-  const top = Math.max(1, ...cats.map(([name, v]) => Math.max(v, limits.get(name) || 0)));
+  const top = Math.max(1, ...cats.map(([name, v]) => Math.max(v, limitOf(name) || 0)));
+  $('by').hidden = !tagged;
+  for (const id of ['category', 'tag']) $(id).setAttribute('aria-pressed', id === by);
   $('whereTitle').textContent = !spending ? 'No spending to break down'
     : `${new Intl.ListFormat('en-GB').format(first.map(([name]) => name))} took ${first.length === cats.length ? 'all of it' : `${about(list, 'spent')}${Math.round(first.reduce((t, [, v]) => t + v, 0) / spending * 100)}% of spending`}`;
-  $('whereLead').textContent = !cats.length ? '' : (limits.size ? 'The red line marks a category’s monthly limit.' : 'Tell Claude a monthly limit for a category to see it here.') + (isRough(list, 'spent') ? ' ' + DASHED : '');
+  const lead = by === 'tag' ? ['Open a tag to see its categories.']
+    : [limits.size ? 'The red line marks a category’s monthly limit.' : 'Tell Claude a monthly limit for a category to see it here.', ...(tagged ? ['Open a category to see its tags.'] : [])];
+  $('whereLead').textContent = !cats.length ? '' : [...lead, ...(isRough(list, 'spent') ? [DASHED] : [])].join(' ');
+  const bar = (v, more) => el('span', {className: 'track'}, ...(v > 0 ? [el('i', {className: more && 'rough', style: `width:${v / top * 100}%`})] : []));
   $('cats').replaceChildren(...cats.map(([name, v]) => {
-    const limit = limits.get(name), was = old.get(name) || 0, more = about(list.filter(e => e.category === name), 'spent');
-    const track = el('div', {className: 'track'}, ...(v > 0 ? [el('i', {className: more && 'rough', style: `width:${v / top * 100}%`})] : []));
+    const own = list.filter(e => e[by] === name), limit = limitOf(name), was = old.get(name) || 0, more = about(own, 'spent'), track = bar(v, more);
     if (limit) track.append(el('u', {style: `left:calc(${limit / top * 100}% - 2px)`}));
-    const side = el('div', {className: 'num'}, el('b', {textContent: more + short(v)}));
+    const side = el('span', {className: 'num'}, el('b', {textContent: more + short(v)}));
     if (limit) side.append(el('small', {className: v > limit ? 'over' : '', textContent: v > limit ? `${more}${short(v - limit)} over the limit` : `${more}${short(limit - v)} left of ${short(limit)}`}));
+    else if (by === 'tag') side.append(el('small', {textContent: v > 0 ? `${more}${Math.round(v / spending * 100)}% of spending` : ''}));
     else if (was) side.append(el('small', {textContent: v === was ? `Same as ${before.name}` : `${v > was ? '+' : '−'}${short(Math.abs(v - was))} on ${before.name}`}));
-    return el('div', {className: 'cat'}, el('span', {textContent: name}), track, side);
+    const row = [el('span', {dir: 'auto', textContent: name}), track, side];
+    if (!tagged) return el('div', {className: 'cat'}, ...row);
+    // The parts always add up to the row, because entries without a tag are a part too.
+    return el('details', {}, el('summary', {className: 'cat'}, ...row), el('ul', {className: 'parts'}, ...largest(groups(own, 'spent', inner)).map(([part, v]) => {
+      const more = about(own.filter(e => e[inner] === part), 'spent');
+      return el('li', {className: 'cat'}, el('span', {dir: 'auto', textContent: part}), bar(v, more), el('span', {className: 'num', textContent: more + short(v)}));
+    })));
   }));
 
   const all = months.map(m => {
@@ -605,12 +637,13 @@ function drawWeek() {
 
 function showRows() {
   const find = $('find').value.trim().toLowerCase();
-  const list = inMonth(months[at]).filter(e => (!find || [e.item, e.category, e.note, e.paid, e.mark].join(' ').toLowerCase().includes(find)));
+  const group = e => e.category + (tags.size && e.tag !== NO_TAG ? ', ' + e.tag : '');
+  const list = inMonth(months[at]).filter(e => (!find || [e.item, group(e), e.note, e.paid, e.mark].join(' ').toLowerCase().includes(find)));
   const shown = showAll ? list : list.slice(0, 15);
   $('amountHead').textContent = `Amount, ${settings.currency}`;
   $('rows').replaceChildren(...shown.map(e => el('tr', {},
-    el('td', {dir: 'auto'}, e.item, el('small', {className: 'narrow', textContent: e.category}), ...(e.note ? [el('small', {textContent: e.note})] : [])),
-    el('td', {className: 'wide', textContent: e.category}),
+    el('td', {dir: 'auto'}, e.item, el('small', {className: 'narrow', textContent: group(e)}), ...(e.note ? [el('small', {textContent: e.note})] : [])),
+    el('td', {className: 'wide', textContent: group(e)}),
     el('td', {}, daysText(e.day, e.last), el('small', {textContent: daysText(e.day, e.last, other())})),
     el('td', {className: 'num'}, (e.rough ? 'about ' : '') + (e.income < 0 ? '−' : e.type === 'Expense' ? '' : '+') + full(e.amount), ...(e.mark ? [el('small', {textContent: e.mark})] : [])))));
   $('none').hidden = list.length > 0;
@@ -679,6 +712,7 @@ $('pace').addEventListener('keydown', e => {
   drawCharts();
 });
 for (const id of ['Persian', 'Gregorian']) $(id).addEventListener('click', () => useCalendar(id));
+for (const id of ['category', 'tag']) $(id).addEventListener('click', () => { grouping = id; show(); });
 $('prev').addEventListener('click', () => go(-1));
 $('next').addEventListener('click', () => go(1));
 $('find').addEventListener('input', showRows);
