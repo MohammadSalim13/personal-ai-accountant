@@ -14,7 +14,7 @@ description: First-time setup of the personal accountant. Creates or links the E
    - the smallest amount that can be real (`smallest_amount`). A smaller one is refused, because it is usually in the wrong unit. Suggest one: 1,000 for toman, 10,000 for rial, 0.01 for USD or EUR.
    - an amount above which you should ask before saving (`ask_above`), for spending and income
    - any change to the category list in `config.example.json`. For a shop, suggest this list instead: Sales (income only), Stock, Shop rent, Wages, Bills, Fees, Transport, Taken home (not counted), Cash withdrawal (not counted), Lent or borrowed (not counted), Other.
-4. Search Notion for an expense database they already have. If there is one, ask whether to use it. It must end up with the properties in step 5. Add missing ones, and never rename, replace or remove a property without asking. If its Category is a select, explain that it becomes a link to the Categories table, note each entry's category first, and set the links afterwards.
+4. Search Notion for an expense database they already have. If there is one, ask whether to use it. If this is a second book, never use the databases of the first. It must end up with the properties in step 5. Add missing ones, and never rename, replace or remove a property without asking. If its Category is a select, explain that it becomes a link to the Categories table, note each entry's category first, and set the links afterwards.
 5. Otherwise create a private page called "My Finance", or the name of the book, with these inline databases. Create them in this order, because Expenses links to Categories:
 
    ```sql
@@ -50,4 +50,4 @@ Compare the book with this list. A missing checkbox means "no", so an older book
 
 ## A second book
 
-A shop or another separate purse gets its own copy of everything: a second clone of the repository in another folder, with its own config, Notion page, "Money" project and dashboard. Run `/setup` there. Never point two clones at the same databases, and never save to the other book from this one: the validation script knows only its own config, so those rows would go in unchecked.
+A shop or another separate purse gets its own copy of everything: a second clone of the repository in another folder, with its own config, Notion page, phone project and dashboard. Run `/setup` there. Never point two clones at the same databases, and never save to the other book from this one: the validation script knows only its own config, so those rows would go in unchecked.
