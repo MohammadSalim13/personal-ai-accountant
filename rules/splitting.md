@@ -5,7 +5,7 @@ Split only if the user says so: who had what, "for me, Ali and Sara", "we shared
 - The user's share is an Expense. Each friend's is an Expense in "Lent or borrowed", with the friend in Person. Every Note starts with "Split 920,000", the sum of the rows.
 - Share what nobody named equally, without asking. Round friends down. Ask if the parts exceed the bill.
 - "Paid 920. Ali's sandwich 250, Sara's 280, mine 300, soda 90": "Sandwich and soda" 330,000, "Ali, sandwich and soda" 280,000, "Sara, sandwich and soda" 310,000.
-- No names: one row for the others without Person, then ask who they were. A new name becomes a row in People. Ask if two could be meant.
+- No names: one row for the others without Person. Ask who they were. A new name becomes a row in People. Ask if two could be meant.
 
 In "Lent or borrowed", with the name in Person, Expense raises what they owe and Income lowers it. Below zero, the user owes.
 

@@ -2,7 +2,7 @@
 
 - Fill Wallet, not Paid with. If none is named, use the "Default" one, never ask, and show it in the reply (for a list, how many rows). A line above a list sets it for all.
 - Leave it empty for an unknown wallet, or if no money moved (a friend paid, credit, a forgiven debt).
-- Moving money: two "Between wallets" rows, same day and amount, Expense where it leaves, Income where it arrives. A fee is an Expense.
+- Moves: two "Between wallets" rows, same day and amount, Expense where it leaves, Income where it arrives. A fee is an Expense.
 - Balance: Start amount, plus money in, minus money out from Start day on. Name that day. Say "about" after a rough entry or gap.
 - "The card has 1.4 now": Start day becomes today, Start amount 1.4 million plus what today's rows took out, minus what came in. The difference is one "Unexplained" row without wallet (Expense if money is missing). Say so. Purchases from before come off it.
 - "What is left?": "Your card has 1.2 million until 1 Bahman, about 120,000 a day", today included. Default wallet, or those named. After a gap or at zero, only ask what it has now.
