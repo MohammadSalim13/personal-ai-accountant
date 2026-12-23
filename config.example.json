@@ -29,6 +29,7 @@
   ],
   "people": [],
   "wallets": [],
+  "tags": [],
   "notion": {
     "connector": "Notion",
     "page": "",
@@ -42,7 +43,9 @@
     "people_view": "",
     "loans_view": "",
     "wallets_source": "",
-    "wallets_view": ""
+    "wallets_view": "",
+    "tags_source": "",
+    "tags_view": ""
   },
   "dashboard_slug": ""
 }

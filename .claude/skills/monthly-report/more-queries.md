@@ -2,6 +2,23 @@
 
 Replace `SOURCE`, `NOT_COUNTED` and `INCOME_ONLY` as in step 2 of `SKILL.md`, and `LOANS` with the same test for the category that has `loans` in the config. A link in the result stands for a name in the config.
 
+## Spending by tag
+
+The same "spent" as in "Totals", for the period in the two parameters. The rows of a category add up to that category, and those with category `ALL` to all spending. For a trip, leave out the dates and add `AND "Tag" LIKE '%<id>%'`.
+
+```sql
+WITH e AS (
+  SELECT "Category" AS category, COALESCE(NULLIF("Tag", '[]'), 'No tag') AS tag, CASE WHEN "Rough" = '__YES__' THEN 1 ELSE 0 END AS rough,
+    CASE WHEN "Type" = 'Refund' THEN -"Amount" ELSE "Amount" END AS amount
+  FROM "SOURCE" WHERE ("Type" = 'Expense' OR ("Type" = 'Refund' AND INCOME_ONLY IS NOT 1)) AND NOT_COUNTED IS NOT 1 AND "Amount" > 0
+    AND "date:Date:start" >= ? AND "date:Date:start" < ?
+)
+SELECT 'ALL' AS category, tag, ROUND(SUM(amount), 2) AS total, COUNT(*) AS n, MAX(rough) AS rough FROM e GROUP BY tag
+UNION ALL
+SELECT category, tag, ROUND(SUM(amount), 2), COUNT(*), MAX(rough) FROM e GROUP BY category, tag
+ORDER BY 1, 3 DESC
+```
+
 ## Wallet balances
 
 Read the wallets in `notion.wallets_view`, and write one line in `w` for each: its name, the 32-digit id in its link, `Start amount` and `Start day`. Money that only moved counts here too. A balance with `rough` = 1, or with a gap since `counted`, is "about".

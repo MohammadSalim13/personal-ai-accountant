@@ -64,10 +64,13 @@ Run `python3 scripts/periods.py` for the start and end of each month in the user
 
    Limits: `Monthly limit` in `notion.categories_view`.
 
+   If the config has `tags`, also run "Spending by tag" from `more-queries.md` for the month.
+
 3. Write the report. "Answers and reports" in the rules says how to word refunds, money that is not counted, rough amounts, gaps and the time before the first entry.
    - One sentence with the result: spent, received, left over, and the change from the month before. If either month touches a gap, name the gap and give no change.
    - The "Not counted" line, if there is one.
    - A table of categories: amount, share, change, and limit if there is one.
+   - If there are tags, a short table of them: amount and share.
    - What stands out: the largest entries, repeated small ones, and limits that were passed.
    - Suggestions.
 

@@ -1,6 +1,6 @@
 ---
 name: preferences
-description: Add, rename, remove or limit a category, add a wallet or say what is in it, choose the default wallet, and change currency, calendar (Persian or Gregorian), first day of the week, time zone or the amount to ask above. Also brings config.local.json up to date with Notion. Use for requests such as "add category Pets", "rename Fun to Entertainment", "start my week on Saturday" or "use the Gregorian calendar".
+description: Add, rename, remove or limit a category, add a wallet or say what is in it, add a tag, choose the default wallet or tag, start or end a trip, and change currency, calendar (Persian or Gregorian), first day of the week, time zone or the amount to ask above. Also brings config.local.json up to date with Notion. Use for requests such as "add category Pets", "rename Fun to Entertainment", "start my week on Saturday" or "use the Gregorian calendar".
 ---
 
 # Preferences
@@ -37,6 +37,21 @@ One row per wallet in `notion.wallets_source`, read through `notion.wallets_view
 - **What is in it now, rename, default:** change its row. For a new count, follow "Wallets" in the rules. A new default changes no saved entry.
 - **Remove:** say what is still in it, and offer to move that to another wallet first. Its entries stay and count as before, but without a wallet. Confirm before you delete the row.
 
+## Tags
+
+One row per tag in `notion.tags_source`, read through `notion.tags_view`: `Name`, `Default`, `For now`. The config has the name, link and both boxes in `tags`, as `default` and `for_now`. Each box is checked on one tag at most.
+
+- **The first one:** this turns tags on.
+  1. Create the database next to the others: `CREATE TABLE ("Name" TITLE, "Default" CHECKBOX, "For now" CHECKBOX)`. Its default view must have no filter.
+  2. `ADD COLUMN "Tag" RELATION('tags-data-source-id')` to Expenses. Saved entries stay without a tag.
+  3. Put `tags`, `notion.tags_source` and `notion.tags_view` in the config.
+  4. Add `rules/tags.md` to the Notion page, as `phone.md` in the `setup` skill describes.
+  5. If `dashboard_slug` is set, publish the dashboard again.
+- **Add or rename:** as for categories.
+- **Default:** move the check to another tag, or clear it to switch the default off. No saved entry changes.
+- **A trip:** check `For now` on its tag, and clear it when the trip is over. The default then comes back by itself.
+- **Remove:** its entries stay, and count as "No tag". Offer to move them to another tag first, and confirm.
+
 ## Settings
 
 The one row in `notion.settings_view`:
@@ -56,7 +71,7 @@ Every amount is saved in one currency. Before changing it, count the entries. If
 
 ## Bring the config up to date
 
-Read `notion.categories_view` and `notion.settings_view` in view mode, and correct `currency`, `calendar`, `week_starts_on`, `timezone`, `smallest_amount`, `ask_above` and `categories` in `config.local.json`. Do the same for `people` and `wallets` from their views, if the config has a link to them. Say what changed, or nothing if nothing did.
+Read `notion.categories_view` and `notion.settings_view` in view mode, and correct `currency`, `calendar`, `week_starts_on`, `timezone`, `smallest_amount`, `ask_above` and `categories` in `config.local.json`. Do the same for `people`, `wallets` and `tags` from their views, if the config has a link to them. Say what changed, or nothing if nothing did.
 
 In Farvardin, also replace "Persian months" on the Notion page, as `phone.md` in the `setup` skill describes.
 

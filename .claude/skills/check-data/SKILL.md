@@ -45,6 +45,7 @@ Bring the config up to date first, as the `preferences` skill describes. Replace
      WHEN "Person" LIKE '%,%' THEN 'more than one person'
      WHEN COALESCE("Person",'[]') <> '[]' AND LOANS IS NOT 1 THEN 'a person outside the category for loans'
      WHEN "Wallet" LIKE '%,%' THEN 'more than one wallet'
+     WHEN "Tag" LIKE '%,%' THEN 'more than one tag'
      WHEN BETWEEN_WALLETS AND COALESCE("Wallet",'[]') = '[]' THEN 'moved without a wallet'
    END AS problem FROM "SOURCE" WHERE problem IS NOT NULL AND "date:Date:start" >= ? AND "date:Date:start" < ? ORDER BY day DESC LIMIT 50
    ```
