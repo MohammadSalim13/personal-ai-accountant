@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Write dashboard/build/index.html: the dashboard linked to the Notion views in config.local.json."""
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+notion = json.loads((ROOT / "config.local.json").read_text(encoding="utf-8"))["notion"]
+settings = {key: notion[key] for key in ("connector", "expenses_view", "categories_view", "settings_view")}
+for key, value in settings.items():
+    if not value:
+        raise SystemExit(f"notion.{key} is empty in config.local.json. Run the setup skill first.")
+page = (ROOT / "dashboard/index.html").read_text(encoding="utf-8")
+block = json.dumps(settings).replace("<", "\\u003c")
+page, count = re.subn(
+    r'(<script id="config" type="application/json">).*?(</script>)', lambda m: m[1] + block + m[2], page
+)
+if count != 1:
+    raise SystemExit("dashboard/index.html must have exactly one config block.")
+target = ROOT / "dashboard/build/index.html"
+target.parent.mkdir(exist_ok=True)
+target.write_text(page, encoding="utf-8")
+print(target)
