@@ -3,6 +3,10 @@
 
     python3 scripts/periods.py               all periods, as JSON
     python3 scripts/periods.py 1405-10-02    one date in both calendars, from either one
+    python3 scripts/periods.py months        when each Persian month starts, this year and next
+    python3 scripts/periods.py gaps 2026-11-22 2026-11-23 2026-11-25/2026-11-30
+                                             days without entries. First the day to look from, then every
+                                             day with an entry. A rough entry can cover several: first/last
 
 Every "end" is the first day after the period, ready for: day >= start AND day < end.
 """
@@ -82,10 +86,48 @@ def periods(today, calendar, week_start, months=6):
     return result
 
 
+def persian_months(today):
+    """A list for the Notion page, where no script can convert a date."""
+    this_year = to_persian(today)[0]
+    return "\n".join(f"- {name} {year}: starts {from_persian(year, number, 1)}"
+                     for year in (this_year, this_year + 1) for number, name in enumerate(PERSIAN_MONTHS, 1))
+
+
+def gaps(since, covered, found):
+    """Three or more full days in a row without entries, and which of the periods each one touches.
+
+    found is the result of periods(). The dashboard uses the same rule: today counts only once it is over.
+    """
+    today, full = date.fromisoformat(found["today"]["gregorian"]), set()
+    for text in covered:
+        first, _, last = text.partition("/")
+        first, last = date.fromisoformat(first), date.fromisoformat(last or first)
+        full.update(first + DAY * i for i in range((last - first).days + 1))
+    before = found["months"][1]
+    spans = found["weeks"] + found["months"] + [
+        {"name": f"{before['name']}, same days", "start": before["start"], "end": before["same_days_end"]}]
+    result, day = [], date.fromisoformat(since)
+    while day < today:
+        after = day
+        while after < today and after not in full:
+            after += DAY
+        if (after - day).days >= 3:
+            result.append({"first": str(day), "last": str(after - DAY), "days": (after - day).days,
+                           "touches": [s["name"] for s in spans if s["start"] < str(after) and s["end"] > str(day)]})
+        day = after + DAY
+    return result
+
+
+def main(args):
+    if args and args[0] not in ("months", "gaps"):
+        return json.dumps(convert(args[0]))
+    config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    now = datetime.now(ZoneInfo(config["timezone"])).date()
+    if args and args[0] == "months":
+        return persian_months(now)
+    found = periods(now, config["calendar"], config["week_starts_on"])
+    return json.dumps(gaps(args[1], args[2:], found) if args else found, indent=1)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        print(json.dumps(convert(sys.argv[1])))
-    else:
-        config = json.loads(CONFIG.read_text(encoding="utf-8"))
-        now = datetime.now(ZoneInfo(config["timezone"])).date()
-        print(json.dumps(periods(now, config["calendar"], config["week_starts_on"]), indent=1))
+    print(main(sys.argv[1:]))
