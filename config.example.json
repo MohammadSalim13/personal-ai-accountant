@@ -1,0 +1,37 @@
+{
+  "currency": "USD",
+  "calendar": "Gregorian",
+  "week_starts_on": "Monday",
+  "timezone": "America/New_York",
+  "smallest_amount": 0.01,
+  "ask_above": 2000,
+  "confirm_older_than_days": 60,
+  "amount_notes": "",
+  "paid_with": ["Card", "Cash", "Transfer"],
+  "categories": [
+    {"name": "Groceries", "url": "", "income_only": false},
+    {"name": "Eating out", "url": "", "income_only": false},
+    {"name": "Transport", "url": "", "income_only": false},
+    {"name": "Home and rent", "url": "", "income_only": false},
+    {"name": "Bills", "url": "", "income_only": false},
+    {"name": "Health", "url": "", "income_only": false},
+    {"name": "Shopping", "url": "", "income_only": false},
+    {"name": "Fun", "url": "", "income_only": false},
+    {"name": "Travel", "url": "", "income_only": false},
+    {"name": "Subscriptions", "url": "", "income_only": false},
+    {"name": "Family and gifts", "url": "", "income_only": false},
+    {"name": "Salary", "url": "", "income_only": true},
+    {"name": "Other", "url": "", "income_only": false}
+  ],
+  "notion": {
+    "connector": "Notion",
+    "page": "",
+    "expenses_database": "",
+    "expenses_source": "",
+    "expenses_view": "",
+    "categories_source": "",
+    "categories_view": "",
+    "settings_view": ""
+  },
+  "dashboard_slug": ""
+}

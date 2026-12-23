@@ -1,0 +1,6 @@
+# Holds your Notion links and personal settings. Never commit it.
+config.local.json
+dashboard/build/
+.claude/settings.local.json
+__pycache__/
+.DS_Store
