@@ -1,6 +1,6 @@
 ---
 name: preferences
-description: Add, rename, remove or limit a category, and change currency, calendar (Persian or Gregorian), first day of the week, time zone or the amount to ask above. Also brings config.local.json up to date with Notion. Use for requests such as "add category Pets", "rename Fun to Entertainment", "start my week on Saturday" or "use the Gregorian calendar".
+description: Add, rename, remove or limit a category, add a wallet or say what is in it, choose the default wallet, and change currency, calendar (Persian or Gregorian), first day of the week, time zone or the amount to ask above. Also brings config.local.json up to date with Notion. Use for requests such as "add category Pets", "rename Fun to Entertainment", "start my week on Saturday" or "use the Gregorian calendar".
 ---
 
 # Preferences
@@ -16,11 +16,26 @@ One row per category in `notion.categories_source`, read through `notion.categor
 - **Count or not:** checking or clearing "Not counted" on a category that has entries also changes the totals of past months. Say so and confirm first.
 - **Limit:** set `Monthly limit`. Empty means no limit.
 - **Remove:** count the entries that link to it. If there are any, ask which category they should move to, and move them. Confirm, delete the row, and remove it from the config.
-- "Lent or borrowed" has a part in the rules. Do not remove it. If it gets another name, use that name in the rules on the Notion page too.
+- "Lent or borrowed", "Between wallets" and "Unexplained" have a part in the rules. Do not remove them. If one gets another name, use that name in the rules on the Notion page too.
 
 ## People
 
 One row per friend or customer in `notion.people_source`, read through `notion.people_view`: `Name`. The config has them in `people`. Rename the row when a name changes. If one person has two rows, move the entries to one of them, confirm, and delete the other. Remove a person only when no entry links to them.
+
+## Wallets
+
+One row per wallet in `notion.wallets_source`, read through `notion.wallets_view`: `Name`, `Start amount`, `Start day`, `Default`. The config has the name, link and default of each in `wallets`. Exactly one has `Default` checked.
+
+- **The first one:** this turns wallets on.
+  1. Create the database next to the others: `CREATE TABLE ("Name" TITLE, "Start amount" NUMBER FORMAT 'number_with_commas', "Start day" DATE, "Default" CHECKBOX)`. Its default view must have no filter.
+  2. `ADD COLUMN "Wallet" RELATION('wallets-data-source-id')` to Expenses. Saved entries stay without a wallet.
+  3. Add the categories "Between wallets" and "Unexplained", with "Not counted" checked.
+  4. Put `wallets`, `notion.wallets_source` and `notion.wallets_view` in the config.
+  5. Add `rules/wallets.md` to the Notion page, as `phone.md` in the `setup` skill describes.
+  6. If `dashboard_slug` is set, publish the dashboard again.
+- **Add:** ask what the wallet has now. That is its `Start amount`, with today as `Start day`. The first one is the default. If the user adds one for cash, money from a cash machine is "Between wallets" from then on, no longer "Cash withdrawal".
+- **What is in it now, rename, default:** change its row. For a new count, follow "Wallets" in the rules. A new default changes no saved entry.
+- **Remove:** say what is still in it, and offer to move that to another wallet first. Its entries stay and count as before, but without a wallet. Confirm before you delete the row.
 
 ## Settings
 
@@ -41,7 +56,7 @@ Every amount is saved in one currency. Before changing it, count the entries. If
 
 ## Bring the config up to date
 
-Read `notion.categories_view` and `notion.settings_view` in view mode, and correct `currency`, `calendar`, `week_starts_on`, `timezone`, `smallest_amount`, `ask_above` and `categories` in `config.local.json`. Do the same for `people` from `notion.people_view`, if the config has them. Say what changed, or nothing if nothing did.
+Read `notion.categories_view` and `notion.settings_view` in view mode, and correct `currency`, `calendar`, `week_starts_on`, `timezone`, `smallest_amount`, `ask_above` and `categories` in `config.local.json`. Do the same for `people` and `wallets` from their views, if the config has a link to them. Say what changed, or nothing if nothing did.
 
 In Farvardin, also replace "Persian months" on the Notion page, as `phone.md` in the `setup` skill describes.
 

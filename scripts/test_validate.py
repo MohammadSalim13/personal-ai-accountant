@@ -14,6 +14,8 @@ for number, category in enumerate(CONFIG["categories"]):
     category["url"] = f"https://app.notion.com/p/{number:032x}"
 LINK = {c["name"]: [c["url"]] for c in CONFIG["categories"]}
 TODAY = date(2026, 3, 15)
+CONFIG["wallets"] = [{"name": name, "url": f"https://app.notion.com/p/{number:032x}"} for number, name in enumerate(("Card", "Cash"), 512)]
+CARD, CASH = ([wallet["url"]] for wallet in CONFIG["wallets"])
 ALI, SARA = ([person["url"]] for person in CONFIG["people"])
 GOOD = {"Item": "Lunch", "Amount": 12.5, "Type": "Expense", "Category": LINK["Eating out"], "date:Date:start": "2026-03-15"}
 
@@ -99,6 +101,20 @@ class ValidateTest(unittest.TestCase):
         old = {k: v for k, v in CONFIG.items() if k != "people"}  # a book that knows no people
         self.assertTrue(check_row(loan, old, TODAY)[0])
         self.assertEqual(check_row(GOOD, old, TODAY), ([], []))
+
+    def test_a_wallet_must_be_known(self):
+        for good in [{**GOOD, "Wallet": CARD}, {**GOOD, "Wallet": json.dumps(CASH)}, {**GOOD, "Wallet": []}]:
+            self.assertEqual(check_row(good, CONFIG, TODAY), ([], []))
+        for bad in [CARD + CASH, "Card", ALI, LINK["Fun"]]:
+            with self.subTest(bad):
+                self.assertTrue(check_row({**GOOD, "Wallet": bad}, CONFIG, TODAY)[0])
+        self.assertTrue(check_row({**GOOD, "Wallet": CARD}, {**CONFIG, "wallets": []}, TODAY)[0])
+
+    def test_money_moved_between_wallets(self):
+        move = {**GOOD, "Item": "To cash", "Amount": 50, "Category": LINK["Cash withdrawal"]}
+        self.assertEqual(create({**move, "Wallet": CARD}, {**move, "Type": "Income", "Wallet": CASH}), ([], []))
+        self.assertEqual(create({**GOOD, "Wallet": CARD}, {**GOOD, "Wallet": CASH}), ([], []))
+        self.assertTrue(create({**GOOD, "Wallet": CARD}, {**GOOD, "Wallet": CARD})[0])
 
     def test_a_split_adds_up_to_the_bill(self):
         def bill(*amounts, note="Split 920", day="2026-03-15"):

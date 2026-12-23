@@ -14,8 +14,8 @@ from zoneinfo import ZoneInfo
 
 CONFIG = Path(__file__).resolve().parent.parent / "config.local.json"
 REQUIRED = ["Item", "Amount", "Type", "Category", "date:Date:start"]
-OPTIONAL = ["Paid with", "Note", "Rough", "date:Date:end", "date:Date:is_datetime", "Person"]
-LINKS = {"Person": "people"}  # property: the list in the config with the pages it may link to
+OPTIONAL = ["Paid with", "Note", "Rough", "date:Date:end", "date:Date:is_datetime", "Person", "Wallet"]
+LINKS = {"Person": "people", "Wallet": "wallets"}  # property: the list in the config with the pages it may link to
 
 
 def notion_id(value):
@@ -152,7 +152,7 @@ def check_call(tool, args, config, today):
     for number, row in enumerate(rows, 1):
         label = f"Row {number} ({row.get('Item') or 'no item'}): "
         row_errors, row_warnings = check_row(row, config, today)
-        key = (str(row.get("Item")).strip().lower(), row.get("Type"), row.get("Amount"), row.get("date:Date:start"), row.get("Note") or "", str(row.get("Person")))
+        key = (str(row.get("Item")).strip().lower(), row.get("Type"), row.get("Amount"), row.get("date:Date:start"), row.get("Note") or "", str(row.get("Person")), str(row.get("Wallet")))
         if key in seen:
             row_errors.append("same item, type, amount and date as another row here; if both are real, number them in Note: 1 of 2, 2 of 2")
         seen.add(key)

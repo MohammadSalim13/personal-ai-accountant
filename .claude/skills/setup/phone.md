@@ -9,6 +9,7 @@ Under the databases, write these parts. When you update an older page, replace t
 1. **"This book"**: only if `purpose` is set. The book's name, and what belongs in it.
 2. **"Rules for the assistant"**: everything in `RULES.md` below its first heading, with the real currency, time zone and first day of the week. Put the amount notes next to the rule about Amount. If the user has another name for a category in the rules, such as "Lent or borrowed", write that one. Then add the parts that this book uses, and only those, each up to its line `---`:
    - `rules/splitting.md`, always
+   - `rules/wallets.md` if the book has wallets
    - `rules/second-book.md` if `purpose` is set
 3. **"Persian months"**: only if the calendar is Persian. The output of `python3 scripts/periods.py months`. In Farvardin, replace it, so that it always holds this year and the next.
 

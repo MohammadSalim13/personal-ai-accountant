@@ -38,12 +38,14 @@ Bring the config up to date first, as the `preferences` skill describes. Replace
    HAVING COUNT(*) > MAX(CASE WHEN "Note" GLOB '*[0-9] of [0-9]*' THEN CAST(substr("Note", instr("Note",' of ') + 4) AS INTEGER) ELSE 1 END) LIMIT 50
    ```
 
-3. Shared bills and links, if the config has `people`. Put the start and end of the period in as parameters. Replace LOANS with a test for the category that has `loans`: `("Category" LIKE '%<id>%')`.
+3. People, wallets and tags. Parameters: the start and end of the period. Skip this if the config has none of them, and leave out the lines for a property that it does not know. Replace LOANS with a test for the category that has `loans`, and BETWEEN_WALLETS with one for "Between wallets": `("Category" LIKE '%<id>%')`.
 
    ```sql
    SELECT url, "Item", "Amount", substr("date:Date:start",1,10) AS day, CASE
      WHEN "Person" LIKE '%,%' THEN 'more than one person'
      WHEN COALESCE("Person",'[]') <> '[]' AND LOANS IS NOT 1 THEN 'a person outside the category for loans'
+     WHEN "Wallet" LIKE '%,%' THEN 'more than one wallet'
+     WHEN BETWEEN_WALLETS AND COALESCE("Wallet",'[]') = '[]' THEN 'moved without a wallet'
    END AS problem FROM "SOURCE" WHERE problem IS NOT NULL AND "date:Date:start" >= ? AND "date:Date:start" < ? ORDER BY day DESC LIMIT 50
    ```
 
@@ -54,6 +56,13 @@ Bring the config up to date first, as the `preferences` skill describes. Replace
      FROM "SOURCE" WHERE "Note" LIKE 'Split %' AND "Type" = 'Expense' AND "date:Date:start" >= ? AND "date:Date:start" < ?)
    SELECT day, bill, ROUND(SUM(amount),2) AS saved FROM s WHERE bill > 0
    GROUP BY 1,2 HAVING ABS(saved / bill - ROUND(saved / bill)) * bill > 0.004 OR saved < bill / 2 LIMIT 50
+   ```
+
+   Days when "Between wallets" does not come to zero, so one of the two rows is missing or wrong:
+
+   ```sql
+   SELECT substr("date:Date:start",1,10) AS day, ROUND(SUM(CASE WHEN "Type" = 'Expense' THEN -"Amount" ELSE "Amount" END),2) AS off
+   FROM "SOURCE" WHERE BETWEEN_WALLETS AND "date:Date:start" >= ? AND "date:Date:start" < ? GROUP BY 1 HAVING off <> 0 LIMIT 50
    ```
 
 4. Show what you found as a short list with a proposed fix for each, and ask which ones to fix. Two equal rows can both be real. If both are, number them in Note.

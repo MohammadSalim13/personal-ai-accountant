@@ -13,6 +13,7 @@ description: First-time setup of the personal accountant. Creates or links the E
    - how they say amounts, such as "250 means 250,000" (this becomes `amount_notes`)
    - the smallest amount that can be real (`smallest_amount`). A smaller one is refused, because it is usually in the wrong unit. Suggest one: 1,000 for toman, 10,000 for rial, 0.01 for USD or EUR.
    - an amount above which you should ask before saving (`ask_above`), for spending and income
+   - whether to use wallets, such as Card and Cash, to see what is left in each: which ones, what each has now, and which one is the default. "Skip" is a fine answer.
    - any change to the category list in `config.example.json`. For a shop, suggest this list instead: Sales (income only), Stock, Shop rent, Wages, Bills, Fees, Transport, Taken home (not counted), Cash withdrawal (not counted), Lent or borrowed (not counted), Other.
 4. Search Notion for an expense database they already have. If there is one, ask whether to use it. If this is a second book, never use the databases of the first. It must end up with the properties in step 5. Add missing ones, and never rename, replace or remove a property without asking. If its Category is a select, explain that it becomes a link to the Categories table, note each entry's category first, and set the links afterwards.
 5. Otherwise create a private page called "My Finance", or the name of the book, with these inline databases. Create them in this order, because Expenses links to the others:
@@ -36,9 +37,10 @@ description: First-time setup of the personal accountant. Creates or links the E
 6. If the calendar is Persian, add the property in `persian-date.md` to Expenses, so Notion shows both dates.
 7. The Expenses database needs a table view called "All" with no filter and `SORT BY "Date" DESC`. The dashboard depends on that order. Create it if it is missing. Add a second one called "Loans", for the list of who owes whom: `FILTER "Category" = "<link of the category Lent or borrowed>"; SORT BY "Date" DESC`.
 8. Copy `config.example.json` to `config.local.json`. Fill in the settings, the `url` of every category, and every field under `notion`: the page and Expenses database links, the `collection://` source of Expenses, Categories and People, the `view://` links of the "All" and "Loans" views, and the `view://` link of the default view of Categories, Settings and People. Those three must have no filter. In `categories`, only the one for loans has `"loans": true`. Leave `connector` as `Notion` unless the user's connector has another name.
-9. Write the rules on the Notion page as `phone.md` in this folder describes. Claude on the phone reads them there.
-10. Check the result: run the `check-data` skill. Then offer to publish the dashboard with the `dashboard` skill.
-11. End with the text for the phone from `phone.md`, ready to copy.
+9. If the user wants wallets, add them now, as the `preferences` skill describes.
+10. Write the rules on the Notion page as `phone.md` in this folder describes. Claude on the phone reads them there.
+11. Check the result: run the `check-data` skill. Then offer to publish the dashboard with the `dashboard` skill.
+12. End with the text for the phone from `phone.md`, ready to copy.
 
 ## Bring an older book up to date
 
@@ -48,9 +50,10 @@ Compare the book with this list. A missing checkbox means "no", so an older book
 2. **Categories:** `ADD COLUMN "Not counted" CHECKBOX`. Add the rows "Cash withdrawal" and "Lent or borrowed" with the box checked. If the user already has a category that means the same, ask about that one instead: once its box is checked, its old entries leave the totals of past months too.
 3. **People:** if the config has no `people` key, create the People database, `ADD COLUMN "Person" RELATION('people-data-source-id')` to Expenses, and the "Loans" view of step 7. Loans that are saved already show as "No name" until the user says whose they are.
 4. **Config:** add the new categories, `"not_counted": true` where the box is checked, `"loans": true` on the category for loans, an empty `people`, the three links for People and "Loans" under `notion`, and empty `book` and `purpose`. If `smallest_amount` is lower than step 3 suggests, offer the suggestion, and change Settings in Notion too.
-5. **Notion page:** replace the rules and add the list of Persian months, as `phone.md` describes.
-6. **Dashboard:** if `dashboard_slug` is set, publish it again with the `dashboard` skill.
-7. End with the text for the phone from `phone.md`.
+5. **Wallets:** if the config has no `wallets` key, ask once if the user wants them, as in step 3. If yes, add them as the `preferences` skill describes. If no, put an empty `wallets` in the config, so that nobody asks again.
+6. **Notion page:** replace the rules and add the list of Persian months, as `phone.md` describes.
+7. **Dashboard:** if `dashboard_slug` is set, publish it again with the `dashboard` skill.
+8. End with the text for the phone from `phone.md`.
 
 ## A second book
 

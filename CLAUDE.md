@@ -14,6 +14,7 @@ Before the first save or report, bring the config up to date as the `preferences
 
 Some rules are only for books that need them. Before the first save or report, read each file whose line fits, and skip the others:
 
+- `wallets` in the config has entries: `rules/wallets.md`
 - `purpose` in the config is not empty: `rules/second-book.md`
 
 Read `rules/splitting.md` once a message is about a shared bill, a loan, a debt or money that someone paid back.
@@ -38,7 +39,7 @@ To fix an entry, find its row and update it. Confirm with the user before you de
 
 Run `python3 scripts/periods.py` for the dates of this and earlier weeks and months. It follows the user's calendar and first day of the week. Then query Notion in SQL mode and let SQL do the sums.
 
-For what was spent or came in, start from the "Totals" query in `.claude/skills/monthly-report/SKILL.md`. It knows refunds and categories that are not counted. Use its "Days with entries" query with `python3 scripts/periods.py gaps` before you compare two periods or call a total complete. "Answers and reports" in the rules says how to word both. The query for who owes whom is in `more-queries.md` next to it.
+For what was spent or came in, start from the "Totals" query in `.claude/skills/monthly-report/SKILL.md`. It knows refunds and categories that are not counted. Use its "Days with entries" query with `python3 scripts/periods.py gaps` before you compare two periods or call a total complete. "Answers and reports" in the rules says how to word both. The queries for wallets and for who owes whom are in `more-queries.md` next to it.
 
 `Category` in Expenses is a link. Group by it, then replace the link with the name from the config.
 

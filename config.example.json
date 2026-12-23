@@ -28,6 +28,7 @@
     {"name": "Other", "url": "", "income_only": false}
   ],
   "people": [],
+  "wallets": [],
   "notion": {
     "connector": "Notion",
     "page": "",
@@ -39,7 +40,9 @@
     "settings_view": "",
     "people_source": "",
     "people_view": "",
-    "loans_view": ""
+    "loans_view": "",
+    "wallets_source": "",
+    "wallets_view": ""
   },
   "dashboard_slug": ""
 }
