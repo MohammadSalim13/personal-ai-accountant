@@ -54,7 +54,7 @@ On the computer you need [Claude Code](https://claude.com/claude-code), Python 3
 | "The card has 1,400 now" | Sets the balance from today, and says how much is unexplained |
 | "Dinner with Mom 40" | Saves it under Eating out with your tag Family |
 | "Tag everything Shiraz until the trip is over" | Uses that tag instead of your default one until you say so |
-| "How much does Ali owe me?", "What is left on the card?", "What did Shiraz cost me?" | Tells you, from the entries you saved |
+| "How much does Ali owe me?", "What is left until the end of the month?", "What did Shiraz cost me?" | Tells you, from the entries you saved |
 | "I took 100 out in cash", "I lent Ali 50" | Saves it without counting it as spending |
 | "I spent about 200 this week, mostly on food" | Saves what is still missing from that total, as a rough amount |
 | A photo of a receipt and "add this" | Saves the total, with the shop and date |
