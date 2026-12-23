@@ -9,7 +9,7 @@ Tell Claude what you spent. It keeps a clean record in your own Notion, answers 
 - **True totals:** a refund lowers what you spent, and cash you take out or lend is not counted as spending. When days are missing, Claude and the dashboard say so.
 - **Shared bills and debts:** say who had what. Only your share counts as spending. Your friends' shares wait in a list of who owes whom until they pay you back.
 - **Wallets, if you want them:** Claude keeps the balance of each, such as Card and Cash. Count one again whenever you like, and Claude tells you how much the book had missed.
-- **Tags, if you want them:** group entries across categories, such as Family, Friends or a trip. An entry gets your default tag unless you say otherwise.
+- **Tags, if you want them:** group entries across categories, such as Family, Friends or a trip. Claude takes the tag from your words, such as "dinner with Mom", and uses your default tag for everything else.
 - **Rough amounts:** say "I spent about 200 this week, mostly on food". Claude saves what is still missing from that total and marks it as rough.
 - **Ask anything:** "How much did I spend on eating out since October?"
 - **Monthly report:** what changed, what stands out, and suggestions based on your own numbers.
@@ -49,12 +49,12 @@ On the computer you need [Claude Code](https://claude.com/claude-code), Python 3
 | "Sara paid me back 11 for dinner" | Finds the dinner and saves a refund, so you spent less on eating out |
 | "Paid 92 by card. Ali's sandwich 25, Sara's 28, mine 30, and a soda for 9 we shared" | Saves 33 as your spending. Ali owes you 28 and Sara 31 |
 | "Paid 90 for me, Ali and Sara" | Shares it equally |
-| "Sara gave me 20", "forget the rest" | Lowers what Sara owes, or counts the rest as your spending |
+| "Sara gave me 20", "forget the rest" | Lowers what Sara owes and says what is left, or counts the rest as your spending |
 | "Move 100 from the card to cash" | Changes both wallets. It is not spending |
 | "The card has 1,400 now" | Sets the balance from today, and says how much is unexplained |
 | "Dinner with Mom 40" | Saves it under Eating out with your tag Family |
 | "Tag everything Shiraz until the trip is over" | Uses that tag instead of your default one until you say so |
-| "How much does Ali owe me?", "What is left until the end of the month?", "What did Shiraz cost me?" | Tells you, from the entries you saved |
+| "How much does Ali owe me?", "How much do I have a day until the 10th?", "What did Shiraz cost me?" | Tells you, from the entries you saved |
 | "I took 100 out in cash", "I lent Ali 50" | Saves it without counting it as spending |
 | "I spent about 200 this week, mostly on food" | Saves what is still missing from that total, as a rough amount |
 | A photo of a receipt and "add this" | Saves the total, with the shop and date |
