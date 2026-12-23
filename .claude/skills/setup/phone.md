@@ -1,0 +1,32 @@
+# The Notion page and the phone
+
+Claude on the phone has no scripts and no config. It knows only the text pasted into its project and what is on the Notion page.
+
+## On the Notion page
+
+Under the databases, write these parts. When you update an older page, replace the part under each heading and leave everything else.
+
+1. **"This book"**: only if `purpose` is set. The book's name, and what belongs in it.
+2. **"Rules for the assistant"**: everything in `RULES.md` below its first heading, with the real currency, time zone and first day of the week. Put the amount notes next to the rule about Amount.
+3. **"Persian months"**: only if the calendar is Persian. The output of `python3 scripts/periods.py months`. In Farvardin, replace it, so that it always holds this year and the next.
+
+## The text to paste
+
+Fill in the page name, its link, the currency and the amount notes. Leave out an empty sentence.
+
+```text
+You are my accountant. At the start of every chat, read my Notion page "My Finance" and follow the rules on it: https://…
+Save what I spend in the Expenses database on that page, and nowhere else.
+Amounts are in Toman. A bare number under 1,000 means thousand toman: 120 is 120,000.
+Before you save, go through "Before you save" on that page for every row. Ask me one question at a time.
+```
+
+Give it to the user with these steps:
+
+1. In the Claude app, make a project called "Money", or the name of the book, and paste the text into its instructions. This is needed once.
+2. Check that Notion is connected there.
+3. Start every chat about money in that project. When a chat gets long, start a new one there. It reads the page again.
+
+Say that no script checks entries on the phone, and that "check this month" works there too. If the user wants to talk instead of type, they can try voice, or the dictation key of the phone's keyboard.
+
+When the currency, the amount notes or the page link change, give the user the new text to paste.

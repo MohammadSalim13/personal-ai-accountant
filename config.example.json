@@ -1,4 +1,6 @@
 {
+  "book": "",
+  "purpose": "",
   "currency": "USD",
   "calendar": "Gregorian",
   "week_starts_on": "Monday",
@@ -21,6 +23,8 @@
     {"name": "Subscriptions", "url": "", "income_only": false},
     {"name": "Family and gifts", "url": "", "income_only": false},
     {"name": "Salary", "url": "", "income_only": true},
+    {"name": "Cash withdrawal", "url": "", "income_only": false, "not_counted": true},
+    {"name": "Lent or borrowed", "url": "", "income_only": false, "not_counted": true},
     {"name": "Other", "url": "", "income_only": false}
   ],
   "notion": {

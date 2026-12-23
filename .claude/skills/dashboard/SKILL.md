@@ -12,7 +12,7 @@ If the user only wants the link and `dashboard_slug` is set, get it with `get_ar
 To publish:
 
 1. Run `python3 scripts/build_dashboard.py`. It writes `dashboard/build/index.html`.
-2. Publish that file as `index.html` with `publish_files`: title "My money", icon "wallet". If `dashboard_slug` is set, pass it with the live `base_version`.
+2. Publish that file as `index.html` with `publish_files`: title "My money", or the name in `book` if there is one, icon "wallet". If `dashboard_slug` is set, pass it with the live `base_version`.
 3. On the first publish, declare the connector with `declare_capabilities`, using the name in `notion.connector`:
 
    ```json
