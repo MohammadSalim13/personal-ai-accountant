@@ -38,4 +38,6 @@ Every amount is saved in one currency. Before changing it, count the entries. If
 
 Read `notion.categories_view` and `notion.settings_view` in view mode, and correct `currency`, `calendar`, `week_starts_on`, `timezone`, `smallest_amount`, `ask_above` and `categories` in `config.local.json`. Say what changed, or nothing if nothing did.
 
+In Farvardin, also replace "Persian months" on the Notion page, as `phone.md` in the `setup` skill describes.
+
 If the categories have no `Not counted` property, the book is from an older version. Say once that `/setup` can bring it up to date, and carry on.

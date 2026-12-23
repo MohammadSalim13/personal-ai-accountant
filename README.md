@@ -86,7 +86,7 @@ For an accountant, share only the shop's Notion page. Notion can also export the
 | `site/` | The website. A push to `main` publishes it with the sample dashboard |
 | `config.example.json` | Settings and categories to start from |
 
-On Notion's free plan, large questions can run into a limit on queries that refills within the hour. Saving entries and the dashboard do not use it.
+On Notion's free plan, large questions can run into a limit on queries that refills within the hour. The dashboard never uses it, and saving entries rarely does.
 
 Run the tests with `python3 -m unittest discover scripts`.
 To see the dashboard with sample data, open `dashboard/index.html#demo` in a browser.

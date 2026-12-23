@@ -5,7 +5,7 @@ description: Find entries in the Expenses database that are incomplete, wrong or
 
 # Check the data
 
-The validation hook only sees writes made from this project. Entries added on the phone or typed into Notion are checked here. On the phone, "check this month" in the rules on the Notion page does the same by reading the rows.
+The validation hook only sees writes made from this project. Entries added on the phone or typed into Notion are checked here. On the phone, no query from this file is needed: "check this month" in the rules on the Notion page reads the rows instead.
 
 Bring the config up to date first, as the `preferences` skill describes. Replace SOURCE with `notion.expenses_source`, and INCOME_IDS with the 32-digit id of each category that has `income_only`, one `LIKE` for each. Check the period the user names, or everything from the first entry. If Expenses has no `Rough` property, write `'__NO__'` instead of `"Rough"`. If Notion says the query allowance is used up, follow "The query allowance" in `CLAUDE.md` and apply the same checks.
 
