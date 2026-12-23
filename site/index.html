@@ -9,187 +9,298 @@
 <meta property="og:image" content="https://mohammadsalim13.github.io/personal-ai-accountant/og.png">
 <meta property="og:url" content="https://mohammadsalim13.github.io/personal-ai-accountant/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0a2540">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a2540'/%3E%3Cpath d='M7 23h18M7 16h12M7 9h7' stroke='%238fd3ff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&family=Vazirmatn:wght@300;400&display=swap">
+<meta name="theme-color" content="#ffc91f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffc91f'/%3E%3Cpath d='M7 23h18M7 16h12M7 9h7' stroke='%230a2540' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/lalezar.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{color-scheme:dark;--sea:#0a2540;--deep:#071b30;--sky:#8fd3ff;--pink:#ff5c8a;--soft:#b4c8db;--line:#24435f;--edge:max(20px,calc((100% - 1160px)/2))}
+@font-face{font-family:Lalezar;src:url(fonts/lalezar.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Lalezar;src:url(fonts/lalezar-fa.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Hanken;src:url(fonts/hanken.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Vazir;src:url(fonts/vazir-fa.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+:root{--sun:#ffc91f;--ink:#0a2540;--leaf:#0b5f41;--berry:#c9163f;--sky:#8fd3ff;--edge:max(20px,calc((100% - 1240px)/2));--big:Lalezar,Vazir,Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--sea);color:#fff;font:400 18px/1.55 "Hanken Grotesk","Vazirmatn",system-ui,sans-serif;overflow-x:clip}
-::selection{background:var(--pink);color:var(--deep)}
-:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
-a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
-a:hover{text-decoration-thickness:2px}
-h1,h2{font-weight:300;letter-spacing:-.02em;text-wrap:balance;margin:0}
-h1{font-size:clamp(42px,7.4vw,88px);line-height:1.02}
-h2{font-size:clamp(32px,4.6vw,54px);line-height:1.08}
-p{margin:0;max-width:62ch;text-wrap:pretty}
-header{display:flex;justify-content:space-between;gap:16px;padding:22px var(--edge);font-size:16px}
-header b{font-weight:600}
-.hero{padding:clamp(24px,3vw,40px) var(--edge) clamp(32px,3.4vw,44px)}
-.hero p{margin-top:22px;color:var(--soft);font-size:clamp(18px,2vw,21px)}
-.go{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-top:30px}
-.go a:first-child{background:var(--sky);color:var(--sea);font-weight:600;text-decoration:none;padding:13px 24px;border-radius:8px;transition:background .2s}
-.go a:first-child:hover{background:#fff}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 18px/1.55 Hanken,Vazir,system-ui,sans-serif;overflow-x:clip}
+::selection{background:var(--berry);color:#fff}
+:focus-visible{outline:3px solid var(--berry);outline-offset:3px;border-radius:4px}
+.dash :focus-visible,footer :focus-visible{outline-color:var(--sun)}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:2px}
+h1,h2,h3,.price{font-family:var(--big);font-weight:400;letter-spacing:-.005em}
+h1,h2,h3{margin:0;line-height:.98;text-wrap:balance}
+h1{font-size:clamp(50px,7vw,96px)}
+h2{font-size:clamp(40px,5.4vw,76px)}
+p{margin:0;max-width:60ch;text-wrap:pretty}
+button{font:inherit;color:inherit;cursor:pointer}
+.price i{font:600 .3em/1 Hanken,Vazir,sans-serif;letter-spacing:0;vertical-align:1.15em;margin-left:.22em}
 
-/* the sentence, and the rows it becomes */
-.say{padding:0 var(--edge) 28px}
-.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
-button{font:inherit;font-size:16px;color:inherit;background:none;border:1px solid #7f9ab3;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer;transition:background .2s}
-button:hover{background:#ffffff1a}
-.pick [aria-pressed=true]{background:#fff;color:var(--sea);border-color:#fff}
-#line{font-size:clamp(25px,3.7vw,42px);line-height:1.5;font-weight:300;max-width:none;min-height:1.5em}
-#line mark{background:linear-gradient(var(--sky),var(--sky)) 0 100%/100% 3px no-repeat;color:inherit;padding-bottom:3px}
-#line mark.no{background-image:linear-gradient(var(--pink),var(--pink))}
-.book{background:var(--sky);color:var(--sea);padding:26px var(--edge) 30px}
-table{width:100%;border-collapse:collapse;font-size:clamp(16px,1.8vw,20px)}
-th{font-weight:400;font-size:15px;text-align:left;padding:0 12px 8px 0}
-td{border-top:1px solid #0a254040;padding:13px 12px 13px 0;vertical-align:top}
-th:last-child,td:last-child{text-align:right;padding-right:0;font-variant-numeric:tabular-nums}
-td:first-child{font-weight:600}
-.stop td{color:#7d0030}
-tbody{height:10.4em}
-tbody::after{content:"";display:table-row;height:100%}
-.book p{font-size:16px;margin-top:6px}
+/* first view: what you bought, and the phone it lands in */
+.hero{background:var(--sun);position:relative;overflow:clip;isolation:isolate;min-height:min(100svh,880px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:12px var(--edge);position:relative;z-index:3}
+header b{font:400 25px/1 var(--big);white-space:nowrap;translate:0 .1em}
+header nav,header nav a{flex:none}
+header nav{display:flex;gap:26px;font-weight:600;white-space:nowrap}
+header nav a{padding:10px 0}
+.pitch{padding:clamp(28px,5vw,72px) var(--edge) clamp(60px,9vw,130px);position:relative;z-index:2;max-width:none}
+.pitch h1{max-width:8.6em}
+.pitch p{margin-top:24px;max-width:33em;font-size:clamp(18px,1.6vw,21px)}
+.one{white-space:nowrap}
+.go{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;margin-top:32px;font-weight:600}
+.go a:first-child{background:var(--ink);color:#fff;text-decoration:none;padding:15px 28px;border-radius:10px;transition:background .2s}
+.scene{position:absolute;z-index:1;top:0;bottom:0;right:max(0px,calc((100% - 1440px)/2));width:min(56%,800px)}
+.scene>img{position:absolute;bottom:-24px;right:2%;width:89%;filter:drop-shadow(0 18px 24px #7a4b0033)}
+.thing{position:absolute;margin:0;filter:drop-shadow(0 18px 18px #7a4b0040)}
+.thing img{width:100%}
+.tag{position:absolute;background:#fff;border-radius:8px;padding:7px 14px 3px;font-weight:600;font-size:15px;line-height:1.1;white-space:nowrap;box-shadow:0 8px 18px -6px #5c390059}
+.tag .price{display:block;font-size:38px;line-height:1.05}
+.t1{width:45%;left:0;top:30px;rotate:-5deg}.t1 .tag{right:-5%;top:66%;rotate:9deg}
+.t2{width:27%;left:-3%;bottom:8%;z-index:2}.t2 .tag{right:-2%;bottom:calc(100% - 14px);rotate:5deg}
+.t3{width:20.5%;right:.6%;bottom:19%;rotate:5deg;z-index:2}.t3 .tag{right:16%;top:calc(100% + 2px);rotate:-9deg}
 
-.dash{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(28px,5vw,72px);align-items:center;padding:clamp(64px,9vw,120px) var(--edge)}
-.dash p{margin:20px 0;color:var(--soft)}
-.dash img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 24px 60px -12px #020c17}
+/* the sentence, and the leaflet it becomes */
+.try{padding-top:clamp(64px,8vw,110px)}
+.try>div:first-child{padding:0 var(--edge)}
+.pick{display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 26px}
+.pick button{background:none;border:2px solid var(--ink);border-radius:10px;min-height:46px;padding:0 18px;font-weight:600;transition:background .2s,color .2s}
+.pick [aria-pressed=true]{background:var(--ink);color:#fff}
+#line{font-size:clamp(25px,3.3vw,42px);line-height:1.4;max-width:none;min-height:1.4em}
+#line mark{background:linear-gradient(var(--sun),var(--sun)) 0 100%/100% .36em no-repeat;color:inherit}
+#line mark.no{background-image:linear-gradient(#ff9db3,#ff9db3)}
+/* one column for each row, and a narrow one that says what happened */
+.tiles{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr)) min(30%,100%/(var(--n) + 1));height:clamp(420px,33.5vw,510px)}
+.tile{position:relative;overflow:clip;container-type:inline-size;padding:0 26px;isolation:isolate}
+.art{position:absolute;z-index:-1;inset:26px 4px 182px}
+.art img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;max-width:none}
+.art.off{left:0;top:0}.art.off img{object-position:0 0}
+.art.wide{left:-7%;right:-7%}
+.row{position:absolute;left:26px;right:18px;bottom:16px;height:150px;display:flex;flex-direction:column;justify-content:flex-start}
+.tile b{font-size:21px;line-height:1.2;text-align:left}
+.tile small{font-size:16px;line-height:1.35}
+.tile .price{font-size:clamp(46px,27cqw,104px);line-height:.95;margin-top:auto;white-space:nowrap}
+.tile .long{font-size:clamp(33px,18cqw,78px)}
+.sky{background:var(--sky)}.sun{background:var(--sun)}.leaf{background:var(--leaf);color:#fff}.pink{background:#ffb8c8}.sand{background:#e9e4f7}
+.grey img{filter:grayscale(1);opacity:.6}
+.stamp{position:absolute;left:50%;top:58%;translate:-50% -50%;rotate:-8deg;font:400 clamp(30px,15cqw,58px)/1 var(--big);color:var(--berry);border:4px solid;border-radius:8px;padding:.24em .4em .1em;white-space:nowrap;background:#e9e4f7d9}
+.why{background:var(--ink);color:#fff;display:flex;align-items:flex-end;padding:0 26px 26px;font-size:clamp(19px,1.7vw,24px);line-height:1.35}
 
-.words{background:var(--deep);padding:clamp(64px,9vw,110px) var(--edge)}
-dl{margin:40px 0 0;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,6fr)}
-dt,dd{margin:0;padding:18px 24px 18px 0;border-top:1px solid var(--line)}
-dt{font-size:clamp(20px,2.3vw,26px);font-weight:300;line-height:1.35}
-dd{color:var(--soft);padding-right:0}
+/* three sandwiches, one card */
+.split{background:var(--leaf);color:#fff;padding:clamp(72px,9vw,130px) var(--edge) clamp(64px,8vw,110px)}
+.split>p{margin-top:20px;font-size:clamp(19px,1.8vw,24px);max-width:44em}
+.plates{list-style:none;margin:clamp(30px,4vw,56px) 0 0;padding:0;display:grid;grid-template-columns:5fr 5fr 4fr;gap:clamp(16px,3vw,48px);align-items:end}
+.plates img{width:100%;filter:drop-shadow(0 22px 18px #00251866)}
+.plates b{display:block;margin-top:24px;font-size:20px;line-height:1.3}
+.plates .price{display:block;font-size:clamp(56px,8vw,118px);line-height:.8;margin-top:10px}
+.plates small{font-size:16px;color:#cfe9dc}
+.plates .me .price{color:var(--sun)}
+.later{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,80px);align-items:center;margin-top:clamp(44px,6vw,84px)}
+.later p{font-size:clamp(20px,2vw,26px);line-height:1.4}
+.shot{border-radius:12px;box-shadow:0 30px 60px -20px #00140ccc}
 
-.start{padding:clamp(64px,9vw,120px) var(--edge)}
-.start>p{margin-top:16px;color:var(--soft)}
-ol{margin:36px 0 0;padding:0;list-style:none;counter-reset:n;max-width:820px}
-li{counter-increment:n;padding:0 0 32px 60px;position:relative}
-li::before{content:counter(n);position:absolute;left:0;top:-10px;font-size:40px;font-weight:300;color:var(--sky);line-height:1.2}
-.code{position:relative;margin-top:14px}
-pre{margin:0;background:var(--deep);border-radius:8px;padding:18px 20px;overflow-x:auto;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;scrollbar-color:var(--line) transparent}
-.code button{margin-top:10px}
+/* the dashboard */
+.dash{background:var(--ink);color:#fff}
+.dash>div:first-child{padding:clamp(72px,9vw,130px) var(--edge) clamp(36px,5vw,64px);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px clamp(24px,5vw,80px);align-items:end}
+.dash p{color:#d3deea}
+.btn{display:inline-block;margin-top:22px;background:var(--sun);color:var(--ink);font-weight:600;text-decoration:none;padding:15px 28px;border-radius:10px;transition:background .2s}
+.desk{width:100%;height:min(100svh,66vw);min-height:min(66vw,620px);object-fit:cover;object-position:50% 30%}
+.close{padding:clamp(56px,7vw,100px) var(--edge);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(28px,5vw,80px);align-items:center}
+.close h3{font-size:clamp(30px,3.4vw,46px);line-height:1.02;margin-bottom:12px}
+.close div+div{margin-top:44px}
+.purse{display:flex;flex-wrap:wrap;gap:14px 40px;margin:18px 0 0;padding:0;list-style:none;font-weight:600;line-height:1.2}
+.purse .price{display:block;color:var(--sun);font-size:40px;line-height:1.1}
+.purse small{display:block;font-weight:400;font-size:16px;color:#d3deea}
+
+/* what to say */
+.words{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.words>img{width:100%;height:100%;object-fit:cover}
+.words>div{padding:clamp(64px,8vw,110px) max(20px,calc((100vw - 1240px)/2)) clamp(64px,8vw,110px) clamp(24px,5vw,80px)}
+dl{margin:34px 0 0}
+dt{font-size:clamp(20px,1.9vw,25px);font-weight:600;line-height:1.3;margin-top:24px;text-wrap:pretty}
+dd{margin:4px 0 0;color:#3c536b}
+
+.start{background:var(--sky);padding:clamp(72px,9vw,130px) var(--edge)}
+.start>p{margin-top:18px}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:clamp(28px,5vw,80px);align-items:start;margin-top:40px}
+ol{margin:0;padding:0;list-style:none;counter-reset:n;max-width:760px}
+ol li{counter-increment:n;padding:0 0 34px 72px;position:relative}
+ol li::before{content:counter(n);position:absolute;left:0;top:-6px;font:400 58px/1 var(--big)}
+pre{margin:14px 0 0;background:var(--ink);color:#fff;border-radius:10px;padding:20px 22px;overflow-x:auto;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;scrollbar-color:var(--sky) transparent}
 code{font:.92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-
-.own{background:var(--sky);color:var(--sea);padding:clamp(56px,8vw,96px) var(--edge)}
-.own p{margin-top:20px;font-size:clamp(18px,2vw,21px)}
-footer{padding:28px var(--edge) 40px;color:var(--soft);font-size:16px;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
-
-@media(max-width:760px){
-  body{font-size:17px}
-  .dash,dl{grid-template-columns:minmax(0,1fr)}
-  dt{padding-bottom:4px}dd{border:0;padding-top:0}
-  #line{min-height:3em}
-  .cat{display:none}
-  li{padding-left:44px}
+#copy{margin-top:12px;min-width:176px;background:#fff;border:0;border-radius:10px;min-height:46px;padding:0 20px;font-weight:600;transition:background .2s}
+.own{background:var(--berry);color:#fff;border-radius:14px;padding:34px 34px 38px;rotate:1.5deg;box-shadow:0 26px 40px -24px #0a254099}
+.own h3{font-size:clamp(34px,3.4vw,46px)}
+.own p{margin-top:16px}
+/* only where a pointer can hover, so that nothing stays lit after a tap */
+@media(hover:hover){
+  a:hover{text-decoration-color:var(--berry)}
+  .go a:first-child:hover{background:var(--berry)}
+  .pick button:not([aria-pressed=true]):hover{background:#0a254014}
+  .btn:hover{background:#fff}
+  #copy:hover{background:var(--sun)}
 }
+footer{background:var(--ink);color:#d3deea;padding:36px var(--edge) 44px;font-size:16px;display:grid;gap:14px}
+footer p{max-width:86ch}
+
+@media(max-width:900px){
+  .scene{position:relative;right:0;width:100%;max-width:560px;margin:28px auto 0;aspect-ratio:1/1.02}
+  .pitch{padding-bottom:0}
+  .t1{top:0;left:3%}.t2{left:2%}.t3{width:26%}
+  .tiles{grid-template-columns:1fr 1fr;height:auto}
+  .tile{height:max(320px,64vw)}
+  .row{left:18px;right:12px;height:138px}.art{inset:18px 18px 164px}
+  .tile b{font-size:19px}
+  .tile:nth-child(3):not(:last-child){grid-column:span 2;height:max(380px,66vw)}
+  .tile:nth-child(3) .art{left:14%;right:14%}
+  .tiles .why{grid-column:span 2;padding:24px 18px}
+  .later,.dash>div:first-child,.close,.words,.steps{grid-template-columns:minmax(0,1fr)}
+  .words>img{height:62vw}
+  .words>div{padding:56px 20px}
+}
+@media(max-width:560px){
+  body{font-size:17px}
+  header b{font-size:21px}
+  /* setup needs a computer, so on a phone the demo comes first */
+  header nav a:first-child{display:none}
+  .go a:first-child{order:1;background:none;color:inherit;text-decoration:underline;padding:15px 0}
+  .go a+a{background:var(--ink);color:#fff;text-decoration:none;padding:15px 28px;border-radius:10px}
+  .plates{grid-template-columns:1fr;gap:34px}
+  .plates li{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:18px;align-items:center}
+  .plates img{grid-row:1/4}.plates b{margin:0;align-self:end}.plates small{align-self:start}
+  .plates .price{font-size:64px}
+  ol li{padding-left:52px}ol li::before{font-size:46px}
+  .own{padding:26px 24px 30px}
+  .tag{font-size:13px;padding:5px 10px 1px}.tag .price{font-size:28px}
+}
+@media(max-width:380px){header{gap:12px}header b{font-size:19px}}
+@media(max-width:340px){header b{font-size:17px}}
 @media(prefers-reduced-motion:no-preference){
-  .play mark{animation:draw .6s cubic-bezier(.16,1,.3,1) backwards;animation-delay:calc(var(--i)*.22s)}
-  .play tr{animation:set .7s cubic-bezier(.16,1,.3,1) backwards;animation-delay:calc(.25s + var(--i)*.22s)}
-  @keyframes draw{from{background-size:0 3px}}
-  @keyframes set{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+  .thing{animation:drop .9s cubic-bezier(.16,1,.3,1) backwards}
+  .t2{animation-delay:.12s}.t3{animation-delay:.24s}
+  .scene>img{animation:rise 1s cubic-bezier(.16,1,.3,1) backwards}
+  @keyframes drop{from{translate:0 -70px;rotate:-24deg;opacity:0}}
+  @keyframes rise{from{translate:40px 120px}}
+  .play mark{animation:draw .6s cubic-bezier(.16,1,.3,1) backwards;animation-delay:calc(var(--i)*.2s)}
+  .play .stamp{animation:stamp .35s .95s cubic-bezier(.2,1.2,.4,1) backwards}
+  @keyframes stamp{from{scale:1.7;opacity:0}}
+  .play>li{animation:lay .7s cubic-bezier(.16,1,.3,1) backwards;animation-delay:calc(.15s + var(--i)*.16s)}
+  @keyframes draw{from{background-size:0 .36em}}
+  @keyframes lay{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
 
-<header><b>Personal AI accountant</b><a href="https://github.com/MohammadSalim13/personal-ai-accountant">GitHub</a></header>
+<div class="hero">
+  <header><b>Personal AI accountant</b><nav><a href="demo/#demo">Try the demo</a><a href="https://github.com/MohammadSalim13/personal-ai-accountant">GitHub</a></nav></header>
+  <div class="pitch">
+    <h1>Say what you spent. It is sorted and saved.</h1>
+    <p>Talk or type to Claude. It sorts each purchase, checks it, and saves it in your own Notion. This project is free. Claude and Notion have <a class="one" href="#start">their own plans</a>.</p>
+    <div class="go"><a href="#start">Set it up</a><a href="demo/#demo">Try the demo</a></div>
+  </div>
+  <div class="scene">
+    <figure class="thing t1"><img src="img/sandwich2.webp" width="900" height="394" alt="A sandwich"><figcaption class="tag">Lunch <span class="price">23<i>USD</i></span></figcaption></figure>
+    <img src="img/hand.webp" width="1400" height="1375" alt="A hand holding a phone. On it, the dashboard says: You spent about 2,042 USD in December.">
+    <figure class="thing t2"><img src="img/cup.webp" width="900" height="657" alt="A cup of coffee"><figcaption class="tag">Coffee <span class="price">5<i>USD</i></span></figcaption></figure>
+    <figure class="thing t3"><img src="img/sign.webp" width="900" height="393" alt="A taxi sign"><figcaption class="tag">Taxi <span class="price">12<i>USD</i></span></figcaption></figure>
+  </div>
+</div>
 
 <main>
-<section class="hero">
-  <h1>Say what you spent. Your books keep themselves.</h1>
-  <p>Talk or type to Claude. It sorts each purchase, checks it, and saves it in your own Notion. This project is free. Claude and Notion have <a href="#start">their own plans</a>.</p>
-  <div class="go"><a href="#start">Set it up</a><a href="demo/#demo">Try the dashboard with sample data</a></div>
+<section class="try" aria-label="Example">
+  <div>
+    <h2>One sentence in, clean rows out</h2>
+    <div class="pick" role="group" aria-label="Choose an example">
+      <button aria-pressed="true">A normal day</button><button aria-pressed="false">Money back</button><button aria-pressed="false">In Persian</button><button aria-pressed="false">A mistake</button>
+    </div>
+    <p id="line" aria-live="polite"></p>
+  </div>
+  <ul class="tiles" id="tiles"></ul>
 </section>
 
-<section aria-label="Example">
-  <div class="say">
-    <div class="pick" role="group" aria-label="Choose an example">
-      <button aria-pressed="true">A normal day</button><button aria-pressed="false">Payday</button><button aria-pressed="false">In Persian</button><button aria-pressed="false">A mistake</button>
-    </div>
-    <p id="line" aria-live="polite">“<mark>Taxi 12</mark>, <mark>groceries 64</mark>, and <mark>lunch with Sara 23, by card</mark>.”</p>
-  </div>
-  <div class="book">
-    <table>
-      <thead><tr><th>Item</th><th class="cat">Category</th><th>Date</th><th>Amount</th></tr></thead>
-      <tbody id="rows">
-        <tr><td>Taxi</td><td class="cat">Transport</td><td>Today</td><td>12.00</td></tr>
-        <tr><td>Groceries</td><td class="cat">Groceries</td><td>Today</td><td>64.00</td></tr>
-        <tr><td>Lunch with Sara</td><td class="cat">Eating out</td><td>Today</td><td>23.00</td></tr>
-      </tbody>
-    </table>
-    <p id="why">Three purchases, three rows. Each one is checked before it is saved.</p>
+<section class="split">
+  <h2>Three sandwiches, one card</h2>
+  <p>“Paid 92. Ali’s sandwich 25, Sara’s 28, mine 30, and a soda for 9 we shared.” Only your part counts as spending. The rest is a list of who owes you.</p>
+  <ul class="plates">
+    <li><img src="img/sandwich2.webp" width="900" height="394" loading="lazy" alt="Ali’s sandwich"><b>Ali owes you</b><span class="price">28<i>USD</i></span><small>25, and 3 of the soda</small></li>
+    <li><img src="img/sandwich1.webp" width="900" height="463" loading="lazy" alt="Sara’s sandwich"><b>Sara owes you</b><span class="price">31<i>USD</i></span><small>28, and 3 of the soda</small></li>
+    <li class="me"><img src="img/sandwich3.webp" width="900" height="809" loading="lazy" alt="Your sandwich"><b>You spent</b><span class="price">33<i>USD</i></span><small>30, and 3 of the soda</small></li>
+  </ul>
+  <div class="later">
+    <p>Later you say “Sara gave me 20.” Now Sara owes you 11, and the 20 does not count as income.</p>
+    <picture><source media="(max-width:560px)" srcset="img/people-m.webp" width="1050" height="558"><img class="shot" src="img/people.webp" width="1168" height="468" loading="lazy" alt="From the dashboard: Owed to you, 39 USD. Ali 28, nothing paid yet. Sara 11, last payment 23 December."></picture>
   </div>
 </section>
 
 <section class="dash">
   <div>
     <h2>Open it and see the month</h2>
-    <p>The dashboard reads your Notion each time you open it. It shows where the money went, your limits, who owes you, your pace against last month, and this week day by day. With wallets, it shows what is left in each. When days are missing, it says so.</p>
-    <p>Months can follow the Gregorian or the Persian calendar. Switch with one tap.</p>
-    <a href="demo/#demo">Open the sample dashboard</a>
+    <div><p>The dashboard reads your Notion each time you open it. It compares this month with the same days of last month. It shows this week day by day, and who owes you. When days are missing, it says so.</p><a class="btn" href="demo/#demo">Try the demo</a></div>
   </div>
-  <a href="demo/#demo"><img src="dashboard.webp" width="1200" height="900" loading="lazy" alt="The dashboard with sample data: the total spent this month, what came in and what is left, the balance of two wallets, and a bar for each category with its limit."></a>
+  <picture><source media="(max-width:560px)" srcset="img/laptop-m.webp" width="1200" height="789"><img class="desk" src="img/laptop.webp" width="2400" height="1584" loading="lazy" alt="A laptop on a wooden table with the dashboard open: You spent about 2,042 USD in December. Below it, a bar for each category."></picture>
+  <div class="close">
+    <picture><source media="(max-width:560px)" srcset="img/where-m.webp" width="1170" height="2731"><img class="shot" src="img/where.webp" width="1520" height="1309" loading="lazy" alt="From the dashboard: a bar for each category. Groceries has 203 left of 600. Fun is 34 over its limit."></picture>
+    <div>
+      <div><h3>Every limit, and what is left of it</h3><p>Say “limit eating out to 330 a month”. The red line is your limit. A dashed bar includes a rough amount, one you were not sure about.</p></div>
+      <div><h3>What is in each wallet</h3><p>Say once how much you have on the card or in cash. After that, every entry changes the balance.</p><ul class="purse"><li>Card <span class="price">about 1,195</span><small>counted 5 December</small></li><li>Cash <span class="price">135</span><small>counted 13 December</small></li></ul></div>
+      <div><h3>Persian or Gregorian</h3><p>Months can follow either calendar. Switch with one tap.</p></div>
+    </div>
+  </div>
 </section>
 
 <section class="words">
-  <h2>Things you can say</h2>
-  <dl>
-    <dt>“Change the last taxi to 15.”</dt><dd>Finds the entry and fixes it.</dd>
-    <dt>“Add this,” with a photo of a receipt</dt><dd>Saves the total, the shop and the date.</dd>
-    <dt>“I got 40 back for the shoes.”</dt><dd>Finds the shoes and saves a refund. It does not count as income.</dd>
-    <dt>“Paid 92. Ali’s sandwich 25, Sara’s 28, mine 30, and a soda for 9 we shared.”</dt><dd>Counts 33 as your spending, and keeps a list: Ali owes you 28, Sara 31.</dd>
-    <dt>“Sara gave me 20.”</dt><dd>Sara now owes you 11. It is not income.</dd>
-    <dt>“The card has 1,400 now.”</dt><dd>Sets the balance of that wallet, and says how much the book had missed.</dd>
-    <dt>“Tag everything Shiraz until the trip is over.”</dt><dd>Groups the trip across all categories, so you see what it cost you.</dd>
-    <dt>“I spent about 200 this week, mostly on food.”</dt><dd>Saves what is still missing from that total, and marks it as rough.</dd>
-    <dt>“Limit eating out to 300 a month.”</dt><dd>Sets a limit, and the dashboard shows how much is left.</dd>
-    <dt>“Rename Fun to Entertainment.”</dt><dd>Renames the category on every entry you ever saved.</dd>
-    <dt>“How much did I spend on eating out since October?”</dt><dd>Answers from your real entries.</dd>
-    <dt>“Write my monthly report.”</dt><dd>What changed, what stands out, and up to three suggestions based on your own numbers.</dd>
-  </dl>
+  <img src="img/stand.webp" width="1300" height="907" loading="lazy" alt="A fruit stand full of oranges and pineapples, seen from above.">
+  <div>
+    <h2>Things you can say</h2>
+    <dl>
+      <dt>“Change the last taxi to 15.”</dt><dd>Finds the entry and fixes it.</dd>
+      <dt>“Add this,” with a photo of a receipt</dt><dd>Saves the total, the shop and the date.</dd>
+      <dt>“The card has 1,400 now.”</dt><dd>Sets that wallet, and tells you how much was missing from your entries.</dd>
+      <dt>“Tag everything Shiraz until the trip is over.”</dt><dd>Groups the trip across all categories, so you see what it cost you.</dd>
+      <dt>“I spent about 200 this week, mostly on food.”</dt><dd>Saves what is still missing from that total, and marks it as rough.</dd>
+      <dt>“Rename Fun to Entertainment.”</dt><dd>Renames the category on every entry you ever saved.</dd>
+      <dt>“How much did I spend on eating out since October?”</dt><dd>Answers from your real entries.</dd>
+      <dt>“Write my monthly report.”</dt><dd>What changed, what stands out, and up to three suggestions based on your own numbers.</dd>
+    </dl>
+  </div>
 </section>
 
 <section class="start" id="start">
   <h2>Set it up</h2>
-  <p>You need a computer once, for the setup. After that you can log from your phone too.</p>
+  <p>You need a computer once, for the setup. After that you can add entries from your phone too.</p>
   <p>On the computer you need <a href="https://claude.com/claude-code">Claude Code</a>, Python 3.9 or later, and a Notion account. This project is free, but Claude and Notion have their own plans: see <a href="https://claude.com/pricing">Claude’s</a> and <a href="https://www.notion.com/pricing">Notion’s</a>.</p>
-  <ol>
+  <div class="steps"><ol>
     <li>In claude.ai, open Settings, then Connectors, and connect Notion.</li>
     <li>Get the project and start Claude Code in it.
-      <div class="code"><pre id="cmd">git clone https://github.com/MohammadSalim13/personal-ai-accountant.git
+      <pre id="cmd">git clone https://github.com/MohammadSalim13/personal-ai-accountant.git
 cd personal-ai-accountant
-claude</pre><button id="copy">Copy commands</button></div></li>
+claude</pre><button id="copy">Copy commands</button></li>
     <li>Type <code>/setup</code>. Claude asks for your currency, calendar and categories, then creates the tables in your Notion.</li>
-    <li>For your phone, setup ends with a short text. Paste it once into a project in the Claude app, and log there.</li>
+    <li>For your phone, setup ends with a short text. Paste it once into a project in the Claude app, and add entries there.</li>
   </ol>
-</section>
-
-<section class="own">
-  <h2>Your entries live in your Notion</h2>
-  <p>Claude reads and writes them for you. This project has no server and no tracking. Git ignores your settings file, so it stays on your computer.</p>
+  <aside class="own"><h3>Your entries live in your Notion</h3><p>Claude reads and writes them for you. This project has no server and no tracking. Git ignores your settings file, so it stays on your computer.</p></aside></div>
 </section>
 </main>
 
-<footer><span>An independent project. Not made by Anthropic or Notion.</span><a href="https://github.com/MohammadSalim13/personal-ai-accountant">Read the code</a></footer>
+<footer>
+  <p>An independent project. Not made by Anthropic or Notion. <a href="https://github.com/MohammadSalim13/personal-ai-accountant">Read the code</a>. All numbers on this page are samples.</p>
+  <p>Photos are CC0, from Wikimedia Commons, by Eaters Collective, Clem Onojeghuo, Oliur Rahman, Alejandro Escamilla, Igor Ovsyannykov, Christopher Flowers, Peter Kasprzyk, photostockeditor, Jebulon and Fructibus. We cut them out, put the dashboard on the screens and the sign on the toy car.</p>
+</footer>
 
 <script>
 {
 const $ = id => document.getElementById(id);
+const taxi = {img: 'taxi', w: 1200, h: 708, bg: 'sky'};
+const shoes = {img: 'shoes', w: 1300, h: 867, fit: 'off'};
 // Words in [brackets] are underlined; {braces} mark the part that is refused.
 const examples = [
-  {say: '“[Taxi 12], [groceries 64], and [lunch with Sara 23, by card].”', rows: [['Taxi', 'Transport', 'Today', '12.00'], ['Groceries', 'Groceries', 'Today', '64.00'], ['Lunch with Sara', 'Eating out', 'Today', '23.00']], why: 'Three purchases, three rows. Each one is checked before it is saved.'},
-  {say: '“[My salary came in, 3,100], and [I paid the rent, 980].”', rows: [['Salary', 'Salary', 'Today', '+3,100.00'], ['Rent', 'Home and rent', 'Today', '980.00']], why: 'Income stays apart from spending, so the totals are right.'},
-  {say: '«[تاکسی ۱۲۰]، [ناهار ۲۵۰]»', rtl: true, rows: [['تاکسی', 'Transport', '2 Dey, 23 December', '120,000'], ['ناهار', 'Eating out', '2 Dey, 23 December', '250,000']], why: 'Your shorthand counts: here 120 means 120,000 toman. Dates show in both calendars.'},
-  {say: '“[Coffee 5], and {dinner tomorrow, 40}.”', rows: [['Coffee', 'Eating out', 'Today', '5.00'], ['Dinner', 'Eating out', 'Tomorrow', 'Not saved', true]], why: 'Tomorrow has not happened yet, so the dinner is stopped. A missing amount or an unknown category is stopped too.'},
+  {say: '“[Taxi 12], [fruit 9], and [lunch with Sara 23].”', rows: [['Taxi', 'Transport, today', '12', taxi], ['Fruit', 'Groceries, today', '9', {img: 'fruit', w: 1200, h: 921, bg: 'leaf'}], ['Lunch with Sara', 'Eating out, today', '23', {img: 'sandwich1', w: 900, h: 463, bg: 'pink'}]], why: 'Three purchases, three rows. Each one is checked before it is saved.'},
+  {say: '“[I got 40 back for the shoes].”', rows: [['Shoes', 'Shopping, 3 December', '120', {...shoes, bg: 'sand grey'}], ['Shoes', 'Shopping, refund today', '+40', {...shoes, bg: 'sun'}]], why: 'It finds the shoes you bought and saves a refund. You spent 40 less, but you did not earn 40.'},
+  {say: '«[تاکسی ۱۲۰]، [ناهار ۲۵۰]»', rtl: true, unit: 'toman', rows: [['تاکسی', 'Transport, 2 Dey', '120,000', taxi], ['ناهار', 'Eating out, 2 Dey', '250,000', {img: 'sandwich3', w: 900, h: 809, bg: 'leaf'}]], why: 'Your shorthand counts: here 120 means 120,000 toman. Dates show in both calendars.'},
+  {say: '“[Coffee 5], and {dinner tomorrow, 40}.”', rows: [['Coffee', 'Eating out, today', '5', {img: 'cup', w: 900, h: 657, bg: 'pink'}], ['Dinner', 'Tomorrow', '40', {img: 'lunch', w: 1200, h: 743, fit: 'wide', bg: 'sand grey', stamp: 'Not saved'}]], why: 'Tomorrow has not happened yet, so the dinner is not saved. A row without an amount or with an unknown category is not saved either.'},
 ];
 const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const buttons = [...document.querySelectorAll('.pick button')];
 
 function show(n) {
-  const {say, rows, why, rtl} = examples[n];
+  const {say, rows, why, rtl, unit = 'USD'} = examples[n];
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === n));
   let i = 0;
   $('line').dir = rtl ? 'rtl' : 'ltr';
@@ -200,14 +311,15 @@ function show(n) {
     mark.style.setProperty('--i', i++);
     return mark;
   }));
-  $('rows').replaceChildren(...rows.map(([item, category, date, amount, stopped], k) => {
-    const row = el('tr', {className: stopped ? 'stop' : ''}, el('td', {textContent: item}), el('td', {className: 'cat', textContent: category}), el('td', {textContent: date}), el('td', {textContent: amount}));
-    row.style.setProperty('--i', k);
-    return row;
-  }));
-  $('why').textContent = why;
+  const tiles = rows.map(([item, about, amount, {img, w, h, fit = '', bg, stamp}]) => el('li', {className: 'tile ' + bg},
+    el('div', {className: 'art ' + fit}, el('img', {src: `img/${img}.webp`, width: w, height: h, alt: ''}), ...(stamp ? [el('em', {className: 'stamp', textContent: stamp})] : [])),
+    el('div', {className: 'row'}, el('b', {textContent: item, dir: 'auto'}), el('small', {textContent: about}), el('span', {className: 'price' + (amount.length > 5 ? ' long' : '')}, amount, el('i', {textContent: unit})))));
+  $('tiles').style.setProperty('--n', rows.length);
+  tiles.push(el('li', {className: 'why', textContent: why}));
+  tiles.forEach((t, k) => t.style.setProperty('--i', k));
+  $('tiles').replaceChildren(...tiles);
   $('line').classList.add('play');
-  $('rows').classList.add('play');
+  $('tiles').classList.add('play');
 }
 buttons.forEach((b, n) => b.addEventListener('click', () => show(n)));
 show(0);
