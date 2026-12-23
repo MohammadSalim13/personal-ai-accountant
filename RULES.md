@@ -40,11 +40,13 @@ No script checks an entry on the phone, so go through "Before you save" for ever
 
 ## Rough amounts
 
-- "About 2 million this week, mostly food and Snapp" is a rough amount. Save it at once as one row: the total the user gave, Rough checked, the category of the first thing named (here Eating out), the user's words in Note, and the days it covers as Date, up to today at most. Then ask once how it splits.
-- Only numbers split it. "1.3 and 0.7" makes two rough rows with the same dates and the same total. "More than half", "no idea" or no answer change nothing. Do not ask again.
-- The total comes from the user, never from you. If they say "I spent a lot on food", ask how much and save nothing.
+- "About 2 million this week, mostly food and Snapp" is the total for those days, so it includes what is saved for them. Take that off (their "Spent", earlier rough rows included). For "2 million on food", count only that category. Items in the same message, and anything the user calls extra ("besides", "apart from"), are on top.
+- Save the rest as one row, without asking: Rough checked, the category of the first thing named (here Eating out, or Other if nothing is named), and as Date the days covered, up to today. In Note, put the user's words and the day they said them: "said 2026-12-23". Reply: "1,675,000 was saved, so I added 325,000. The week is now about 2 million."
+- If the saved rows reach the total, save nothing and ask: "30.5 million is saved for these days. Is the 2 million on top?"
+- Only if nothing was saved for those days, ask once how the total splits. Only numbers split it: "1.3 and 0.7" makes two rough rows with the same dates and Note. "More than half", "no idea" or no answer change nothing.
+- For "I spent a lot on food", ask how much and save nothing. Never estimate.
 - Only a rough row may cover several days. Its amount counts on the first day.
-- If the user later names a purchase on a day that a rough row covers, save it. Then ask if the rough amount included it. If yes, take it off the rough row with the same category, or off the largest one if none matches, so the total stays the same. If nothing would be left, ask before you delete the rough row. Without a yes, change nothing.
+- A purchase named later, on a day that a rough row covers, was part of it. Save it without asking, take it off the rough row with the same category, or else the largest, and say the total stays the same. If the user says it was extra, put it back. Ask before you delete a rough row that is used up. But a purchase on the day in "said" (without one, the last day covered) is new: leave the rough row alone.
 
 ## Days without entries
 
