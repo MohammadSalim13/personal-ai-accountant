@@ -94,7 +94,7 @@ header nav a{padding:10px 0}
 .plates .me .price{color:var(--sun)}
 .later{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,80px);align-items:center;margin-top:clamp(44px,6vw,84px)}
 .later p{font-size:clamp(20px,2vw,26px);line-height:1.4}
-.shot{border-radius:12px;box-shadow:0 30px 60px -20px #00140ccc}
+.shot{border-radius:12px;box-shadow:0 30px 60px -20px #00140ccc}.flat{border-radius:0;box-shadow:none}
 
 /* the dashboard */
 .dash{background:var(--ink);color:#fff}
@@ -197,7 +197,7 @@ footer p{max-width:86ch}
   </div>
   <div class="scene">
     <figure class="thing t1"><img src="img/sandwich2.webp" width="900" height="394" alt="A sandwich"><figcaption class="tag">Lunch <span class="price">23<i>USD</i></span></figcaption></figure>
-    <img src="img/hand.webp" width="1400" height="1375" alt="A hand holding a phone. On it, the dashboard says: You spent about 2,042 USD in December.">
+    <img src="img/hand.webp" width="1400" height="1375" alt="A hand holding a phone. On it, the dashboard says: You spent about 2,042 USD.">
     <figure class="thing t2"><img src="img/cup.webp" width="900" height="657" alt="A cup of coffee"><figcaption class="tag">Coffee <span class="price">5<i>USD</i></span></figcaption></figure>
     <figure class="thing t3"><img src="img/sign.webp" width="900" height="393" alt="A taxi sign"><figcaption class="tag">Taxi <span class="price">12<i>USD</i></span></figcaption></figure>
   </div>
@@ -225,7 +225,7 @@ footer p{max-width:86ch}
   </ul>
   <div class="later">
     <p>Later you say “Sara gave me 20.” Now Sara owes you 11, and the 20 does not count as income.</p>
-    <picture><source media="(max-width:560px)" srcset="img/people-m.webp" width="1050" height="558"><img class="shot" src="img/people.webp" width="1168" height="468" loading="lazy" alt="From the dashboard: Owed to you, 39 USD. Ali 28, nothing paid yet. Sara 11, last payment 23 December."></picture>
+    <picture><source media="(max-width:560px)" srcset="img/people-m.webp" width="1038" height="825"><img class="shot flat" src="img/people.webp" width="1160" height="511" loading="lazy" alt="From the dashboard: Owed to you, 39 USD. Ali 28, since 22 December. Sara 11, last payment 23 December."></picture>
   </div>
 </section>
 
@@ -234,11 +234,11 @@ footer p{max-width:86ch}
     <h2>Open it and see the month</h2>
     <div><p>The dashboard reads your Notion each time you open it. It compares this month with the same days of last month. It shows this week day by day, and who owes you. When days are missing, it says so.</p><a class="btn" href="demo/#demo">Try the demo</a></div>
   </div>
-  <picture><source media="(max-width:560px)" srcset="img/laptop-m.webp" width="1200" height="789"><img class="desk" src="img/laptop.webp" width="2400" height="1584" loading="lazy" alt="A laptop on a wooden table with the dashboard open: You spent about 2,042 USD in December. Below it, a bar for each category."></picture>
+  <picture><source media="(max-width:560px)" srcset="img/laptop-m.webp" width="1200" height="789"><img class="desk" src="img/laptop.webp" width="2400" height="1584" loading="lazy" alt="A laptop on a wooden table with the dashboard open: You spent about 2,042 USD. Beside it, a bar for each category."></picture>
   <div class="close">
-    <picture><source media="(max-width:560px)" srcset="img/where-m.webp" width="1170" height="2731"><img class="shot" src="img/where.webp" width="1520" height="1309" loading="lazy" alt="From the dashboard: a bar for each category. Groceries has 203 left of 600. Fun is 34 over its limit."></picture>
+    <picture><source media="(max-width:560px)" srcset="img/where-m.webp" width="1170" height="2204"><img class="shot" src="img/where.webp" width="1540" height="1358" loading="lazy" alt="From the dashboard: a bar for each category, and one for each monthly limit. Groceries has 203 left of 600. Fun is 34 over 120."></picture>
     <div>
-      <div><h3>Every limit, and what is left of it</h3><p>Say “limit eating out to 330 a month”. The red line is your limit. A dashed bar includes a rough amount, one you were not sure about.</p></div>
+      <div><h3>Every limit, and what is left of it</h3><p>Say “limit eating out to 330 a month”. The thin line marks today, so you see if you are ahead of the month. A striped bar includes a rough amount, one you were not sure about.</p></div>
       <div><h3>What is in each wallet</h3><p>Say once how much you have on the card or in cash. After that, every entry changes the balance.</p><ul class="purse"><li>Card <span class="price">about 1,195</span><small>counted 5 December</small></li><li>Cash <span class="price">135</span><small>counted 13 December</small></li></ul></div>
       <div><h3>Persian or Gregorian</h3><p>Months can follow either calendar. Switch with one tap.</p></div>
     </div>
